@@ -1,0 +1,72 @@
+package com.villo.truco.solver;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Resuelve el game completo (a 3 puntos exactos) por descomposición de marcador, estilo
+ * "match equity table": los 9 estados (scoreMano, scorePie) forman un DAG porque toda round
+ * suma al menos 1 punto, así que se resuelven de atrás hacia adelante — (2,2) primero,
+ * (0,0) al final — alimentando cada subjuego con los valores ya resueltos de sus sucesores.
+ *
+ * <p>{@code value(0, 0)} es la probabilidad de ganar el game siendo mano en el arranque
+ * bajo juego óptimo aproximado de ambos lados (equilibrio aproximado vía MCCFR).
+ */
+final class GameValueSolver {
+
+  /** De mayor a menor total: garantiza que los sucesores ya estén resueltos. */
+  private static final int[][] SOLVE_ORDER =
+      {{2, 2}, {2, 1}, {1, 2}, {2, 0}, {1, 1}, {0, 2}, {1, 0}, {0, 1}, {0, 0}};
+
+  private final double[][] values = new double[3][3];
+  private final Map<String, SubgameSolver> solvers = new LinkedHashMap<>();
+
+  double[][] solveAll(final int iterationsPerState, final int valuePlayouts, final long seed,
+      final ProgressListener listener) {
+
+    long solverSeed = seed;
+    for (final int[] score : SOLVE_ORDER) {
+      final int a = score[0];
+      final int b = score[1];
+      final var solver = new SubgameSolver(a, b, this.values, solverSeed++);
+      final long startedAt = System.nanoTime();
+      // Los marcadores altos tienen árboles mucho más chicos y son los que definen el final
+      // del game (y los que consultan los reportes): se les dedica más iteraciones.
+      final int multiplier = switch (a + b) {
+        case 4 -> 8;
+        case 3 -> 4;
+        case 2 -> 2;
+        default -> 1;
+      };
+      solver.run(iterationsPerState * multiplier);
+      this.values[a][b] = solver.estimateValue(valuePlayouts);
+      // Solo se retienen los subjuegos que los reportes consultan después; el resto se
+      // descarta para que la memoria pico sea ~un subjuego (las tablas de regrets son enormes).
+      if ((a == 2 && b == 2) || (a == 2 && b == 1)) {
+        this.solvers.put(a + "-" + b, solver);
+      }
+      if (listener != null) {
+        listener.onStateSolved(a, b, this.values[a][b], solver.infosetCount(),
+            (System.nanoTime() - startedAt) / 1_000_000_000.0);
+      }
+    }
+    return this.values;
+  }
+
+  double value(final int scoreMano, final int scorePie) {
+
+    return this.values[scoreMano][scorePie];
+  }
+
+  SubgameSolver solverAt(final int scoreMano, final int scorePie) {
+
+    return this.solvers.get(scoreMano + "-" + scorePie);
+  }
+
+  interface ProgressListener {
+
+    void onStateSolved(int scoreMano, int scorePie, double value, int infosets, double seconds);
+
+  }
+
+}

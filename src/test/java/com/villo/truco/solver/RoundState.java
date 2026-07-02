@@ -1,0 +1,562 @@
+package com.villo.truco.solver;
+
+import java.util.Arrays;
+
+/**
+ * Estado puro y rápido de una round del subjuego con marcador (scoreMano, scorePie).
+ * Espeja exactamente la máquina de estados del agregado {@code Match}/{@code Round} del dominio:
+ * turnos, checkpoints de turno al cantar, cadena de envido/truco, cierre por ancho de espada,
+ * QYMVAM, restricciones de fold y la regla de punto exacto (el envido aplica puntos al resolverse
+ * y puede terminar el game a mitad de round).
+ *
+ * <p>Roles: {@code 0} = mano de la round (juega primero), {@code 1} = pie.
+ *
+ * <p>La equivalencia con el dominio se verifica por fuzzing en
+ * {@code RoundStateDomainEquivalenceTest}.
+ */
+public final class RoundState {
+
+  // --- estados ---
+  public static final int PLAYING = 0;
+  public static final int ENVIDO_PENDING = 1;
+  public static final int TRUCO_PENDING = 2;
+  public static final int TERMINAL = 3;
+
+  // --- acciones (0..39 = jugar esa carta) ---
+  public static final int FOLD = 100;
+  public static final int CALL_TRUCO = 101;
+  public static final int ENVIDO = 102;
+  public static final int REAL_ENVIDO = 103;
+  public static final int FALTA_ENVIDO = 104;
+  public static final int ENVIDO_QUIERO = 105;
+  public static final int ENVIDO_NO_QUIERO = 106;
+  public static final int TRUCO_QUIERO = 107;
+  public static final int TRUCO_NO_QUIERO = 108;
+  public static final int TRUCO_QYMVAM = 109;
+
+  private static final int POINTS_TO_WIN = 3;
+  private static final int NONE = -1;
+
+  /** Cartas originales: índices 0..2 = mano, 3..5 = pie. */
+  private final int[] orig;
+  private final String handKeyMano;
+  private final String handKeyPie;
+
+  /** Bitmask de cartas aún en mano (bit i sobre las 3 propias). */
+  private int remainingMano = 0b111;
+  private int remainingPie = 0b111;
+
+  private int status = PLAYING;
+  private int turn = 0;
+
+  private int tricksPlayed = 0;
+  /** Ganador de cada mano jugada: 0/1, NONE = parda. */
+  private final int[] trickWinners = {NONE, NONE, NONE};
+  private int pendingCard = NONE;
+  private int pendingBy = NONE;
+
+  private int trucoLevel = 0;
+  private int trucoCaller = NONE;
+  private int pointsAtStake = 1;
+  private int turnBeforeTruco = NONE;
+  private int turnBeforeEnvido = NONE;
+
+  private final int[] envidoChain = new int[4];
+  private int envidoChainLen = 0;
+  private boolean envidoResolved = false;
+
+  private int scoreMano;
+  private int scorePie;
+
+  /** Al terminar: rol que ganó el game, o NONE si la round terminó sin cerrar el game. */
+  private int gameWinner = NONE;
+
+  private StringBuilder history = new StringBuilder(48);
+
+  public RoundState(final int[] manoCards, final int[] pieCards, final int scoreMano,
+      final int scorePie) {
+
+    this.orig = new int[6];
+    System.arraycopy(manoCards, 0, this.orig, 0, 3);
+    System.arraycopy(pieCards, 0, this.orig, 3, 3);
+    this.scoreMano = scoreMano;
+    this.scorePie = scorePie;
+    this.handKeyMano = handKey(manoCards);
+    this.handKeyPie = handKey(pieCards);
+  }
+
+  private RoundState(final RoundState other) {
+
+    this.orig = other.orig;
+    this.handKeyMano = other.handKeyMano;
+    this.handKeyPie = other.handKeyPie;
+    this.remainingMano = other.remainingMano;
+    this.remainingPie = other.remainingPie;
+    this.status = other.status;
+    this.turn = other.turn;
+    this.tricksPlayed = other.tricksPlayed;
+    System.arraycopy(other.trickWinners, 0, this.trickWinners, 0, 3);
+    this.pendingCard = other.pendingCard;
+    this.pendingBy = other.pendingBy;
+    this.trucoLevel = other.trucoLevel;
+    this.trucoCaller = other.trucoCaller;
+    this.pointsAtStake = other.pointsAtStake;
+    this.turnBeforeTruco = other.turnBeforeTruco;
+    this.turnBeforeEnvido = other.turnBeforeEnvido;
+    System.arraycopy(other.envidoChain, 0, this.envidoChain, 0, 4);
+    this.envidoChainLen = other.envidoChainLen;
+    this.envidoResolved = other.envidoResolved;
+    this.scoreMano = other.scoreMano;
+    this.scorePie = other.scorePie;
+    this.gameWinner = other.gameWinner;
+    this.history = new StringBuilder(other.history);
+  }
+
+  public RoundState copy() {
+
+    return new RoundState(this);
+  }
+
+  // --- consultas ---
+
+  public int turn() {
+
+    return this.turn;
+  }
+
+  public int status() {
+
+    return this.status;
+  }
+
+  public boolean isTerminal() {
+
+    return this.status == TERMINAL;
+  }
+
+  public int gameWinner() {
+
+    return this.gameWinner;
+  }
+
+  public int scoreMano() {
+
+    return this.scoreMano;
+  }
+
+  public int scorePie() {
+
+    return this.scorePie;
+  }
+
+  public int tricksPlayed() {
+
+    return this.tricksPlayed;
+  }
+
+  public int trucoLevel() {
+
+    return this.trucoLevel;
+  }
+
+  public int envidoScoreOf(final int role) {
+
+    final int base = role == 0 ? 0 : 3;
+    return Cards.envidoScore(this.orig[base], this.orig[base + 1], this.orig[base + 2]);
+  }
+
+  public String infosetKey() {
+
+    final var myHand = this.turn == 0 ? this.handKeyMano : this.handKeyPie;
+    return this.turn + "|" + myHand + "|" + this.history;
+  }
+
+  public String publicHistory() {
+
+    return this.history.toString();
+  }
+
+  // --- acciones legales ---
+
+  public int[] legalActions() {
+
+    final int[] buffer = new int[12];
+    int n = 0;
+
+    if (this.status == PLAYING) {
+      final int remaining = this.turn == 0 ? this.remainingMano : this.remainingPie;
+      final int base = this.turn == 0 ? 0 : 3;
+      for (int i = 0; i < 3; i++) {
+        if ((remaining & (1 << i)) != 0) {
+          buffer[n++] = this.orig[base + i];
+        }
+      }
+      if (this.canFold()) {
+        buffer[n++] = FOLD;
+      }
+      if (this.trucoLevel == 0 || (this.trucoLevel < 3 && this.trucoCaller != this.turn)) {
+        buffer[n++] = CALL_TRUCO;
+      }
+      if (this.canInitiateEnvido()) {
+        buffer[n++] = ENVIDO;
+        buffer[n++] = REAL_ENVIDO;
+        buffer[n++] = FALTA_ENVIDO;
+      }
+    } else if (this.status == TRUCO_PENDING) {
+      buffer[n++] = TRUCO_QUIERO;
+      buffer[n++] = TRUCO_NO_QUIERO;
+      final int remaining = this.turn == 0 ? this.remainingMano : this.remainingPie;
+      if (remaining != 0) {
+        buffer[n++] = TRUCO_QYMVAM;
+      }
+      if (this.canInitiateEnvido()) {
+        buffer[n++] = ENVIDO;
+        buffer[n++] = REAL_ENVIDO;
+        buffer[n++] = FALTA_ENVIDO;
+      }
+      if (this.trucoLevel < 3) {
+        buffer[n++] = CALL_TRUCO;
+      }
+    } else if (this.status == ENVIDO_PENDING) {
+      buffer[n++] = ENVIDO_QUIERO;
+      buffer[n++] = ENVIDO_NO_QUIERO;
+      final int last = this.envidoChain[this.envidoChainLen - 1];
+      if (last == ENVIDO) {
+        if (this.countEnvidosInChain() < 2) {
+          buffer[n++] = ENVIDO;
+        }
+        buffer[n++] = REAL_ENVIDO;
+        buffer[n++] = FALTA_ENVIDO;
+      } else if (last == REAL_ENVIDO) {
+        buffer[n++] = FALTA_ENVIDO;
+      }
+    }
+
+    return Arrays.copyOf(buffer, n);
+  }
+
+  private boolean canFold() {
+
+    return this.turn != 0 || this.tricksPlayed > 0 || this.envidoResolved || this.trucoLevel > 0;
+  }
+
+  private boolean canInitiateEnvido() {
+
+    if (this.tricksPlayed > 0 || this.pendingBy == this.turn || this.envidoResolved
+        || this.envidoChainLen > 0) {
+      return false;
+    }
+    if (this.status == PLAYING) {
+      return this.trucoLevel == 0;
+    }
+    // TRUCO_PENDING: solo se puede contestar con envido cuando el canto vigente es TRUCO.
+    return this.trucoLevel == 1;
+  }
+
+  private int countEnvidosInChain() {
+
+    int count = 0;
+    for (int i = 0; i < this.envidoChainLen; i++) {
+      if (this.envidoChain[i] == ENVIDO) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // --- transiciones ---
+
+  public void apply(final int action) {
+
+    if (action < Cards.DECK_SIZE) {
+      this.playCard(action);
+      return;
+    }
+    switch (action) {
+      case FOLD -> this.fold();
+      case CALL_TRUCO -> this.callTruco();
+      case ENVIDO, REAL_ENVIDO, FALTA_ENVIDO -> this.callEnvido(action);
+      case ENVIDO_QUIERO -> this.acceptEnvido();
+      case ENVIDO_NO_QUIERO -> this.rejectEnvido();
+      case TRUCO_QUIERO -> this.acceptTruco();
+      case TRUCO_NO_QUIERO -> this.rejectTruco();
+      case TRUCO_QYMVAM -> this.acceptTrucoAndFold();
+      default -> throw new IllegalArgumentException("Acción desconocida: " + action);
+    }
+  }
+
+  private void playCard(final int card) {
+
+    this.removeFromHand(this.turn, card);
+    this.history.append('p').append(card).append(';');
+
+    if (this.pendingCard != NONE) {
+      this.resolveTrick(card);
+      return;
+    }
+
+    if (card == Cards.ANCHO_ESPADA && this.anchoClosesRound()) {
+      this.trickWinners[this.tricksPlayed++] = this.turn;
+      this.endRound(this.roundWinner(), this.pointsAtStake);
+      return;
+    }
+
+    this.pendingCard = card;
+    this.pendingBy = this.turn;
+    this.turn = 1 - this.turn;
+  }
+
+  private boolean anchoClosesRound() {
+
+    return this.tricksPlayed == 2 || (this.tricksPlayed == 1 && (this.trickWinners[0] == NONE
+        || this.trickWinners[0] == this.turn));
+  }
+
+  private void resolveTrick(final int followerCard) {
+
+    final int leaderRank = Cards.trucoRank(this.pendingCard);
+    final int followerRank = Cards.trucoRank(followerCard);
+
+    final int winner;
+    if (leaderRank > followerRank) {
+      winner = this.pendingBy;
+    } else if (followerRank > leaderRank) {
+      winner = this.turn;
+    } else {
+      winner = NONE;
+    }
+
+    this.trickWinners[this.tricksPlayed++] = winner;
+    this.pendingCard = NONE;
+    this.pendingBy = NONE;
+
+    final int roundWinner = this.roundWinner();
+    if (roundWinner != NONE) {
+      this.endRound(roundWinner, this.pointsAtStake);
+      return;
+    }
+
+    this.turn = winner != NONE ? winner : 0;
+  }
+
+  /** Réplica de RoundTerminationPolicy.resolveWinner. NONE = la round sigue. */
+  private int roundWinner() {
+
+    int winsMano = 0;
+    int winsPie = 0;
+    for (int i = 0; i < this.tricksPlayed; i++) {
+      if (this.trickWinners[i] == 0) {
+        winsMano++;
+      } else if (this.trickWinners[i] == 1) {
+        winsPie++;
+      }
+    }
+    if (winsMano >= 2) {
+      return 0;
+    }
+    if (winsPie >= 2) {
+      return 1;
+    }
+
+    int firstNonTie = NONE;
+    boolean hasTie = false;
+    for (int i = 0; i < this.tricksPlayed; i++) {
+      if (this.trickWinners[i] == NONE) {
+        hasTie = true;
+      } else if (firstNonTie == NONE) {
+        firstNonTie = this.trickWinners[i];
+      }
+    }
+
+    if (this.tricksPlayed == 2) {
+      return hasTie && firstNonTie != NONE ? firstNonTie : NONE;
+    }
+    if (this.tricksPlayed == 3) {
+      return firstNonTie != NONE ? firstNonTie : 0;
+    }
+    return NONE;
+  }
+
+  private void fold() {
+
+    this.history.append('F');
+    final int winner = 1 - this.turn;
+    final int points = this.trucoLevel > 0 ? this.pointsAtStake : 1;
+    this.endRound(winner, points);
+  }
+
+  private void callTruco() {
+
+    if (this.status == PLAYING) {
+      this.turnBeforeTruco = this.turn;
+    }
+    this.trucoLevel++;
+    this.trucoCaller = this.turn;
+    this.status = TRUCO_PENDING;
+    this.history.append('T');
+    this.turn = 1 - this.turn;
+  }
+
+  private void acceptTruco() {
+
+    this.pointsAtStake = this.trucoLevel + 1;
+    this.status = PLAYING;
+    this.history.append('Q');
+    this.turn = this.turnBeforeTruco;
+    this.turnBeforeTruco = NONE;
+  }
+
+  private void rejectTruco() {
+
+    this.history.append('N');
+    this.endRound(this.trucoCaller, this.trucoLevel);
+  }
+
+  private void acceptTrucoAndFold() {
+
+    this.history.append('M');
+    this.endRound(this.trucoCaller, this.trucoLevel + 1);
+  }
+
+  private void callEnvido(final int call) {
+
+    if (this.status == ENVIDO_PENDING) {
+      // Suba dentro de la cadena: se conserva el checkpoint original.
+      this.envidoChain[this.envidoChainLen++] = call;
+    } else {
+      this.turnBeforeEnvido = this.status == TRUCO_PENDING && this.turnBeforeTruco != NONE
+          ? this.turnBeforeTruco : this.turn;
+      if (this.status == TRUCO_PENDING && this.trucoLevel == 1) {
+        // El envido está primero: cancela el TRUCO pendiente.
+        this.trucoLevel = 0;
+        this.trucoCaller = NONE;
+        this.turnBeforeTruco = NONE;
+      }
+      this.envidoChain[this.envidoChainLen++] = call;
+      this.status = ENVIDO_PENDING;
+    }
+
+    this.history.append(switch (call) {
+      case ENVIDO -> 'e';
+      case REAL_ENVIDO -> 'r';
+      default -> 'l';
+    });
+    this.turn = 1 - this.turn;
+  }
+
+  private void acceptEnvido() {
+
+    final int tantoMano = this.envidoScoreOf(0);
+    final int tantoPie = this.envidoScoreOf(1);
+    final int winner = tantoMano >= tantoPie ? 0 : 1;
+
+    boolean hasFalta = false;
+    int chainPoints = 0;
+    for (int i = 0; i < this.envidoChainLen; i++) {
+      if (this.envidoChain[i] == FALTA_ENVIDO) {
+        hasFalta = true;
+      } else {
+        chainPoints += this.envidoChain[i] == ENVIDO ? 2 : 3;
+      }
+    }
+    final int rivalScore = winner == 0 ? this.scorePie : this.scoreMano;
+    final int points = hasFalta ? POINTS_TO_WIN - rivalScore : chainPoints;
+
+    // Los tantos declarados son públicos: forman parte de la historia observable.
+    this.history.append('q').append(tantoMano).append('_').append(tantoPie).append(';');
+
+    final int winnerOfGame = this.addGamePoints(winner, points);
+    if (winnerOfGame != NONE) {
+      this.gameWinner = winnerOfGame;
+      this.status = TERMINAL;
+      return;
+    }
+
+    this.envidoResolved = true;
+    this.status = PLAYING;
+    this.turn = this.turnBeforeEnvido;
+    this.turnBeforeEnvido = NONE;
+  }
+
+  private void rejectEnvido() {
+
+    final int winner = 1 - this.turn;
+
+    int points;
+    if (this.envidoChainLen == 1) {
+      points = 1;
+    } else {
+      points = 0;
+      for (int i = 0; i < this.envidoChainLen - 1; i++) {
+        if (this.envidoChain[i] == ENVIDO) {
+          points += 2;
+        } else if (this.envidoChain[i] == REAL_ENVIDO) {
+          points += 3;
+        }
+      }
+    }
+
+    this.history.append('n');
+
+    final int winnerOfGame = this.addGamePoints(winner, points);
+    if (winnerOfGame != NONE) {
+      this.gameWinner = winnerOfGame;
+      this.status = TERMINAL;
+      return;
+    }
+
+    this.envidoResolved = true;
+    this.status = PLAYING;
+    this.turn = this.turnBeforeEnvido;
+    this.turnBeforeEnvido = NONE;
+  }
+
+  private void endRound(final int winner, final int points) {
+
+    this.status = TERMINAL;
+    this.turn = NONE;
+    this.gameWinner = this.addGamePoints(winner, points);
+  }
+
+  /** Regla de punto exacto: 3 justo gana, pasarse de 3 pierde. NONE = el game sigue. */
+  private int addGamePoints(final int role, final int points) {
+
+    if (role == 0) {
+      this.scoreMano += points;
+    } else {
+      this.scorePie += points;
+    }
+    final int score = role == 0 ? this.scoreMano : this.scorePie;
+    if (score > POINTS_TO_WIN) {
+      return 1 - role;
+    }
+    if (score == POINTS_TO_WIN) {
+      return role;
+    }
+    return NONE;
+  }
+
+  private void removeFromHand(final int role, final int card) {
+
+    final int base = role == 0 ? 0 : 3;
+    for (int i = 0; i < 3; i++) {
+      if (this.orig[base + i] == card) {
+        if (role == 0) {
+          this.remainingMano &= ~(1 << i);
+        } else {
+          this.remainingPie &= ~(1 << i);
+        }
+        return;
+      }
+    }
+    throw new IllegalStateException("La carta " + Cards.name(card) + " no está en la mano");
+  }
+
+  private static String handKey(final int[] cards) {
+
+    final int[] sorted = cards.clone();
+    Arrays.sort(sorted);
+    return sorted[0] + "." + sorted[1] + "." + sorted[2];
+  }
+
+}

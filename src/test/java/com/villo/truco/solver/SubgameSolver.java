@@ -1,0 +1,240 @@
+package com.villo.truco.solver;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.SplittableRandom;
+
+/**
+ * MCCFR con muestreo externo sobre el subjuego "una round que arranca con marcador
+ * (scoreMano, scorePie)". Las utilidades terminales son probabilidades de ganar el game:
+ * 1/0 si la round cerró el game (punto exacto incluido), o el valor ya resuelto del estado
+ * de marcador siguiente (con la mano alternada) si la round terminó sin cerrar el game.
+ */
+final class SubgameSolver {
+
+  private final int scoreMano;
+  private final int scorePie;
+
+  /** V[a][b] = prob. de que el mano de la round gane el game arrancando en (a, b). */
+  private final double[][] valueTable;
+
+  private final Map<String, Node> nodes = new HashMap<>(1 << 16);
+  private final SplittableRandom rng;
+  private final int[] deck = new int[Cards.DECK_SIZE];
+
+  SubgameSolver(final int scoreMano, final int scorePie, final double[][] valueTable,
+      final long seed) {
+
+    this.scoreMano = scoreMano;
+    this.scorePie = scorePie;
+    this.valueTable = valueTable;
+    this.rng = new SplittableRandom(seed);
+    for (int i = 0; i < Cards.DECK_SIZE; i++) {
+      this.deck[i] = i;
+    }
+  }
+
+  static final class Node {
+
+    final double[] regret;
+    final double[] strategySum;
+
+    Node(final int actions) {
+
+      this.regret = new double[actions];
+      this.strategySum = new double[actions];
+    }
+
+    void currentStrategy(final double[] out) {
+
+      double positiveSum = 0;
+      for (int i = 0; i < this.regret.length; i++) {
+        out[i] = Math.max(this.regret[i], 0);
+        positiveSum += out[i];
+      }
+      if (positiveSum <= 0) {
+        java.util.Arrays.fill(out, 0, this.regret.length, 1.0 / this.regret.length);
+        return;
+      }
+      for (int i = 0; i < this.regret.length; i++) {
+        out[i] /= positiveSum;
+      }
+    }
+
+    double[] averageStrategy() {
+
+      final var avg = new double[this.strategySum.length];
+      double sum = 0;
+      for (final double s : this.strategySum) {
+        sum += s;
+      }
+      if (sum <= 0) {
+        java.util.Arrays.fill(avg, 1.0 / avg.length);
+        return avg;
+      }
+      for (int i = 0; i < avg.length; i++) {
+        avg[i] = this.strategySum[i] / sum;
+      }
+      return avg;
+    }
+
+  }
+
+  void run(final int iterations) {
+
+    for (int t = 1; t <= iterations; t++) {
+      this.traverse(this.dealRound(), 0, t);
+      this.traverse(this.dealRound(), 1, t);
+    }
+  }
+
+  int infosetCount() {
+
+    return this.nodes.size();
+  }
+
+  Node node(final String infosetKey) {
+
+    return this.nodes.get(infosetKey);
+  }
+
+  /** Estrategia promedio en el infoset del jugador al turno, o {@code null} si nunca se visitó. */
+  double[] averageStrategyFor(final RoundState state) {
+
+    final var node = this.nodes.get(state.infosetKey());
+    return node != null ? node.averageStrategy() : null;
+  }
+
+  /** Como {@link #averageStrategyFor} pero con fallback uniforme, para playouts. */
+  double[] playStrategyFor(final RoundState state) {
+
+    final var average = this.averageStrategyFor(state);
+    if (average != null) {
+      return average;
+    }
+    final var uniform = new double[state.legalActions().length];
+    java.util.Arrays.fill(uniform, 1.0 / uniform.length);
+    return uniform;
+  }
+
+  double terminalUtilityForMano(final RoundState state) {
+
+    return this.utilityForMano(state);
+  }
+
+  int sampleFrom(final double[] strategy) {
+
+    return this.sample(strategy);
+  }
+
+  RoundState dealRound() {
+
+    for (int i = 0; i < 6; i++) {
+      final int j = i + this.rng.nextInt(Cards.DECK_SIZE - i);
+      final int tmp = this.deck[i];
+      this.deck[i] = this.deck[j];
+      this.deck[j] = tmp;
+    }
+    final int[] manoCards = {this.deck[0], this.deck[1], this.deck[2]};
+    final int[] pieCards = {this.deck[3], this.deck[4], this.deck[5]};
+    return new RoundState(manoCards, pieCards, this.scoreMano, this.scorePie);
+  }
+
+  private double utilityForMano(final RoundState state) {
+
+    final int gameWinner = state.gameWinner();
+    if (gameWinner == 0) {
+      return 1;
+    }
+    if (gameWinner == 1) {
+      return 0;
+    }
+    // La round terminó sin cerrar el game: el pie pasa a ser mano de la próxima round.
+    return 1 - this.valueTable[state.scorePie()][state.scoreMano()];
+  }
+
+  private double traverse(final RoundState state, final int traverser, final int iteration) {
+
+    if (state.isTerminal()) {
+      final double utilityMano = this.utilityForMano(state);
+      return traverser == 0 ? utilityMano : 1 - utilityMano;
+    }
+
+    final int[] actions = state.legalActions();
+    final var strategy = new double[actions.length];
+
+    if (state.turn() == traverser) {
+      final var node = this.nodes.computeIfAbsent(state.infosetKey(),
+          k -> new Node(actions.length));
+      node.currentStrategy(strategy);
+      final var utilities = new double[actions.length];
+      double expected = 0;
+      for (int a = 0; a < actions.length; a++) {
+        final var child = state.copy();
+        child.apply(actions[a]);
+        utilities[a] = this.traverse(child, traverser, iteration);
+        expected += strategy[a] * utilities[a];
+      }
+      for (int a = 0; a < actions.length; a++) {
+        node.regret[a] += utilities[a] - expected;
+      }
+      return expected;
+    }
+
+    // Nodo del rival muestreado: no se crea si no existe (ahorro de memoria clave); el nodo
+    // aparece cuando su dueño sea el traverser y acumula estrategia promedio desde entonces.
+    final var node = this.nodes.get(state.infosetKey());
+    if (node == null) {
+      java.util.Arrays.fill(strategy, 1.0 / strategy.length);
+    } else {
+      node.currentStrategy(strategy);
+      // Promediado lineal (LCFR): pondera por la iteración para que las estrategias tardías
+      // (ya refinadas) dominen el promedio y la fase uniforme inicial se diluya rápido.
+      for (int a = 0; a < actions.length; a++) {
+        node.strategySum[a] += iteration * strategy[a];
+      }
+    }
+    final var child = state.copy();
+    child.apply(actions[this.sample(strategy)]);
+    return this.traverse(child, traverser, iteration);
+  }
+
+  private int sample(final double[] strategy) {
+
+    final double roll = this.rng.nextDouble();
+    double cumulative = 0;
+    for (int i = 0; i < strategy.length; i++) {
+      cumulative += strategy[i];
+      if (roll < cumulative) {
+        return i;
+      }
+    }
+    return strategy.length - 1;
+  }
+
+  /**
+   * Estima el valor del subjuego para el mano jugando ambos la estrategia promedio
+   * (playouts Monte Carlo sobre repartos al azar).
+   */
+  double estimateValue(final int playouts) {
+
+    double total = 0;
+    for (int i = 0; i < playouts; i++) {
+      var state = this.dealRound();
+      while (!state.isTerminal()) {
+        final int[] actions = state.legalActions();
+        final var node = this.nodes.get(state.infosetKey());
+        final int chosen;
+        if (node == null) {
+          chosen = this.rng.nextInt(actions.length);
+        } else {
+          chosen = this.sample(node.averageStrategy());
+        }
+        state.apply(actions[chosen]);
+      }
+      total += this.utilityForMano(state);
+    }
+    return total / playouts;
+  }
+
+}
