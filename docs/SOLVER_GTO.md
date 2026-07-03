@@ -59,11 +59,18 @@ Hallazgos estructurales (aproximados; mejorar con más iteraciones):
   que gane (se pasaría de 3), así que el rival lo "quema" cantando barato cada round (+1 por
   no-quiero) y el marcador converge forzado hacia 2-2. La ventaja material se convierte en
   desventaja estratégica.
-- **2-2 confirma la heurística del bot** (`EnvidoDecisionPolicy.decideBothAtMatchPoint`):
-  V(2,2)≈0.73 para el mano. Con tanto alto canta **falta envido** (98% con 33); con tanto bajo
-  tiende la **trampa** (envido/real: el rival que gana el tanto llega a 4 y pierde). El cruce
-  está en tanto ≈23-24 — consistente con el ~22 de `EnvidoProbabilityCalculator`. Detalle que
-  la heurística no tiene: con tanto muy bajo el solver prefiere **real envido** sobre envido.
+- **2-2 tiene solución exacta en forma cerrada** (verificada por enumeración completa de
+  9.880 × 7.770 manos): el mano siempre canta; el pie está **forzado a querer** (no querer
+  regala el punto que le falta al cantor, y subir es suicida: el cantor rechaza y la cadena
+  previa hace pasar de 3 al que subió). Queriendo, **falta** la gana el mano si su tanto ≥ el
+  del pie (empate es del mano) y **envido/real** la gana el mano si su tanto es *menor*
+  (el ganador del tanto llega a 4 y pierde). Son eventos complementarios: el mano elige el
+  lado bueno según su tanto y **V(2,2) exacta = E[max(p, 1−p)] = 0.7504**. Por tanto:
+  33 → gana 100%; 0 → 99,4% (trampa); 22 → 50,7% (moneda). El cruce falta/trampa está en
+  tanto ≈ 22-23, consistente con `EnvidoProbabilityCalculator`. En 2-2 envido y real envido
+  son **equivalentes** (cualquier monto aceptado ≥ 2 pasa de 3): la mezcla del solver entre
+  ambos es indiferencia, no preferencia. El MCCFR estimó V(2,2)≈0.727 — consistente con el
+  valor exacto, con sesgo por convergencia incompleta.
 
 ## Limitaciones y próximos pasos
 
