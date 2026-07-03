@@ -42,17 +42,22 @@ final class GameValueSolver {
   private final boolean[][] known = new boolean[3][3];
 
   /**
-   * @param only si no es null, resuelve solo el marcador {a,b} con las iteraciones dadas
-   *     (sin multiplicador), exigiendo que sus sucesores estén en el checkpoint.
+   * @param onlyMarkers si no es null, resuelve SOLO esos marcadores con las iteraciones dadas
+   *     (sin multiplicador), exigiendo sus sucesores en el checkpoint. Si hay más de uno,
+   *     corren <b>en paralelo</b> (un hilo cada uno — el MCCFR es mono-hilo, así que en una
+   *     máquina multinúcleo salen casi al precio de uno): deben ser del mismo nivel (misma
+   *     suma de puntos) para que no dependan entre sí.
    */
   double[][] solveAll(final int iterationsPerState, final int valuePlayouts, final int brDeals,
-      final int brRollouts, final long seed, final Path checkpointFile, final int[] only,
+      final int brRollouts, final long seed, final Path checkpointFile, final int[][] onlyMarkers,
       final ProgressListener listener) {
 
     final var iterationsByMarker = this.loadCheckpoint(checkpointFile);
 
-    if (only != null) {
-      this.validateSuccessorsKnown(only[0], only[1]);
+    if (onlyMarkers != null) {
+      this.solveBatchInParallel(onlyMarkers, iterationsPerState, valuePlayouts, brDeals,
+          brRollouts, seed, checkpointFile, iterationsByMarker, listener);
+      return this.values;
     }
 
     long solverSeed = seed;
@@ -61,45 +66,102 @@ final class GameValueSolver {
       final int b = score[1];
       solverSeed++;
 
-      if (only != null && (a != only[0] || b != only[1])) {
-        continue;
-      }
-
       // En corrida completa, un marcador ya resuelto con las mismas iteraciones se saltea.
       final var alreadySolvedWith = iterationsByMarker.getProperty("I." + a + "-" + b);
-      if (only == null && this.known[a][b]
-          && String.valueOf(iterationsPerState).equals(alreadySolvedWith)) {
+      if (this.known[a][b] && String.valueOf(iterationsPerState).equals(alreadySolvedWith)) {
         if (listener != null) {
           listener.onStateSolved(a, b, null, this.values[a][b], 0, 0, Double.NaN, true);
         }
         continue;
       }
 
-      final var solver = new SubgameSolver(a, b, this.values, solverSeed, MAX_NODES_PER_STATE);
-      final long startedAt = System.nanoTime();
-      // En corrida completa, los marcadores altos (árboles chicos, valores de los que dependen
-      // todos los demás) reciben más iteraciones. En modo only no aplica: el número es tuyo.
-      final int multiplier = only != null ? 1 : switch (a + b) {
+      // Los marcadores altos (árboles chicos, valores de los que dependen todos los demás)
+      // reciben más iteraciones en la corrida completa.
+      final int multiplier = switch (a + b) {
         case 4 -> 8;
         case 3 -> 4;
         case 2 -> 2;
         default -> 1;
       };
-      solver.run(iterationsPerState * multiplier);
-      this.values[a][b] = solver.estimateValue(valuePlayouts);
-      this.known[a][b] = true;
-      final double exploitability = brDeals > 0
-          ? solver.exploitabilityLowerBound(brDeals, brRollouts) : Double.NaN;
-
-      this.saveCheckpoint(checkpointFile, iterationsByMarker, a, b, iterationsPerState);
-
-      if (listener != null) {
-        // El solver se entrega antes de descartarse: única oportunidad de exportar estrategia.
-        listener.onStateSolved(a, b, solver, this.values[a][b], solver.infosetCount(),
-            (System.nanoTime() - startedAt) / 1_000_000_000.0, exploitability, false);
-      }
+      this.solveMarker(a, b, iterationsPerState * multiplier, iterationsPerState, valuePlayouts,
+          brDeals, brRollouts, solverSeed, checkpointFile, iterationsByMarker, listener);
     }
     return this.values;
+  }
+
+  private void solveBatchInParallel(final int[][] markers, final int iterations,
+      final int valuePlayouts, final int brDeals, final int brRollouts, final long seed,
+      final Path checkpointFile, final Properties iterationsByMarker,
+      final ProgressListener listener) {
+
+    final int tier = markers[0][0] + markers[0][1];
+    for (final int[] marker : markers) {
+      if (marker[0] + marker[1] != tier) {
+        throw new IllegalStateException("Los marcadores de un lote paralelo deben ser del mismo "
+            + "nivel (misma suma de puntos), porque los de niveles distintos dependen entre sí. "
+            + "Niveles: (2,2) | (2,1) (1,2) | (2,0) (1,1) (0,2) | (1,0) (0,1) | (0,0).");
+      }
+      this.validateSuccessorsKnown(marker[0], marker[1]);
+    }
+
+    final var failures = java.util.Collections.synchronizedList(
+        new java.util.ArrayList<Throwable>());
+    final var threads = new java.util.ArrayList<Thread>();
+    int index = 0;
+    for (final int[] marker : markers) {
+      final long markerSeed = seed + 100L + index++;
+      final var thread = new Thread(
+          () -> {
+            try {
+              this.solveMarker(marker[0], marker[1], iterations, iterations, valuePlayouts,
+                  brDeals, brRollouts, markerSeed, checkpointFile, iterationsByMarker, listener);
+            } catch (final Throwable t) {
+              failures.add(t);
+            }
+          }, "solver-" + marker[0] + "-" + marker[1]);
+      threads.add(thread);
+      thread.start();
+    }
+    for (final var thread : threads) {
+      try {
+        thread.join();
+      } catch (final InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException("Interrumpido esperando el lote de marcadores", e);
+      }
+    }
+    if (!failures.isEmpty()) {
+      throw new IllegalStateException("Falló un marcador del lote paralelo", failures.get(0));
+    }
+  }
+
+  /**
+   * Resuelve un marcador de punta a punta. Seguro para correr en paralelo con otros del mismo
+   * nivel: cada hilo escribe solo su celda de {@code values} y lee celdas de niveles superiores
+   * (finales antes de arrancar el lote); el checkpoint se guarda sincronizado.
+   */
+  private void solveMarker(final int a, final int b, final int iterationsTotal,
+      final int iterationsToRecord, final int valuePlayouts, final int brDeals,
+      final int brRollouts, final long solverSeed, final Path checkpointFile,
+      final Properties iterationsByMarker, final ProgressListener listener) {
+
+    final var solver = new SubgameSolver(a, b, this.values, solverSeed, MAX_NODES_PER_STATE);
+    final long startedAt = System.nanoTime();
+    solver.run(iterationsTotal);
+    this.values[a][b] = solver.estimateValue(valuePlayouts);
+    this.known[a][b] = true;
+    final double exploitability = brDeals > 0
+        ? solver.exploitabilityLowerBound(brDeals, brRollouts) : Double.NaN;
+
+    synchronized (this) {
+      this.saveCheckpoint(checkpointFile, iterationsByMarker, a, b, iterationsToRecord);
+    }
+
+    if (listener != null) {
+      // El solver se entrega antes de descartarse: única oportunidad de exportar estrategia.
+      listener.onStateSolved(a, b, solver, this.values[a][b], solver.infosetCount(),
+          (System.nanoTime() - startedAt) / 1_000_000_000.0, exploitability, false);
+    }
   }
 
   double value(final int scoreMano, final int scorePie) {

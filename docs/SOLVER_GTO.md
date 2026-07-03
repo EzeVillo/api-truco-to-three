@@ -77,13 +77,13 @@ que son los relevantes) sin crecer.
 
 ## Arquitectura
 
-| Pieza             | Rol                                                                                                                                                                                 |
-|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Cards`           | Cartas como enteros 0..39 con jerarquía de truco y tantos precalculados.                                                                                                            |
-| `RoundState`      | Motor puro de una round: espeja exactamente la máquina de estados de `Match`/`Round` (turnos, checkpoints, envido/truco, ancho de espada, QYMVAM, fold, punto exacto).              |
-| `SubgameSolver`   | MCCFR external sampling sobre "una round que arranca con marcador (a,b)", con promediado lineal (LCFR).                                                                             |
+| Pieza             | Rol                                                                                                                                                                                                                                                                    |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Cards`           | Cartas como enteros 0..39 con jerarquía de truco y tantos precalculados.                                                                                                                                                                                               |
+| `RoundState`      | Motor puro de una round: espeja exactamente la máquina de estados de `Match`/`Round` (turnos, checkpoints, envido/truco, ancho de espada, QYMVAM, fold, punto exacto).                                                                                                 |
+| `SubgameSolver`   | MCCFR external sampling sobre "una round que arranca con marcador (a,b)", con promediado lineal (LCFR).                                                                                                                                                                |
 | `GameValueSolver` | Descomposición por marcador estilo *match equity table*: resuelve los 9 estados (0..2, 0..2) de atrás hacia adelante — (2,2) primero — porque toda round suma ≥1 punto (es un DAG). Entrega cada subjuego resuelto al listener para exportar y recién ahí lo descarta. |
-| `StrategyReports` | Tablas legibles por marcador: apertura del mano y respuestas del pie, por tanto.                                                                                                    |
+| `StrategyReports` | Tablas legibles por marcador: apertura del mano y respuestas del pie, por tanto.                                                                                                                                                                                       |
 
 **Equivalencia garantizada por tests** (corren en CI):
 
@@ -114,13 +114,13 @@ que son los relevantes) sin crecer.
 
 ### Salidas — todo queda en `solver-output/` (durable, gitignoreada)
 
-| Archivo                 | Contenido                                                                                                        |
-|-------------------------|------------------------------------------------------------------------------------------------------------------|
+| Archivo                 | Contenido                                                                                                                                                       |
+|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `marcador-a-b.txt`      | Tablas de estrategia por tanto de ese marcador: apertura del mano y respuestas del pie (a carta y a cada canto). Se escribe **apenas el marcador se resuelve**. |
-| `libro-a-b.tsv.gz`      | La política completa por infoset (`clave → visitas → acción:prob`), consumible por el bot.                        |
-| `checkpoint.properties` | Valor e iteraciones por marcador (reanudación).                                                                    |
-| `resumen.txt`           | Tabla de valores V(a,b) con lo mejor conocido hasta ahora (reescrito en cada corrida).                             |
-| `corrida.log`           | Historial de todas las corridas (solo se anexa).                                                                   |
+| `libro-a-b.tsv.gz`      | La política completa por infoset (`clave → visitas → acción:prob`), consumible por el bot.                                                                      |
+| `checkpoint.properties` | Valor e iteraciones por marcador (reanudación).                                                                                                                 |
+| `resumen.txt`           | Tabla de valores V(a,b) con lo mejor conocido hasta ahora (reescrito en cada corrida).                                                                          |
+| `corrida.log`           | Historial de todas las corridas (solo se anexa).                                                                                                                |
 
 Nada de esto vive en `build/`: sobrevive a `gradlew clean` y a cortar corridas. Lo caro que
 NO se persiste son las tablas de regrets en crudo (gigabytes): por eso cortar a mitad de un
@@ -132,34 +132,41 @@ El checkpoint es **por marcador** (`V.a-b` + `I.a-b` = con cuántas iteraciones 
 
 - **Corrida completa interrumpida**: relanzar el mismo comando saltea los marcadores ya
   resueltos con esas mismas iteraciones y rehace solo el que estaba en curso.
-- **Modo por marcador** (`-Dsolver.only=a,b`): resuelve únicamente ese marcador, con toda la
-  RAM y todo el tiempo para él, usando como terminales los valores checkpointeados de sus
-  sucesores (falla con mensaje claro si faltan). Ideal para dedicarle **una noche a cada
-  marcador**, en este orden de dependencia:
+- **Modo por marcador** (`-Dsolver.only=a,b`, o un lote `-Dsolver.only=a,b;c,d`): resuelve
+  únicamente esos marcadores usando como terminales los valores checkpointeados de sus
+  sucesores (falla con mensaje claro si faltan). El MCCFR es **mono-hilo**, así que un lote de
+  2-3 marcadores del **mismo nivel** corre en paralelo (un hilo cada uno) casi al precio de
+  uno en una máquina multinúcleo. Los niveles — dentro de uno no hay dependencias, entre
+  niveles sí:
 
   ```
-  (2,2)  →  (2,1) y (1,2)  →  (2,0), (1,1) y (0,2)  →  (1,0) y (0,1)  →  (0,0)
+  nivel 4: (2,2)   →   nivel 3: (2,1) (1,2)   →   nivel 2: (2,0) (1,1) (0,2)
+      →   nivel 1: (1,0) (0,1)   →   nivel 0: (0,0)
   ```
 
   Ojo: (a,b) no es simétrico — (2,1) es "mano en 2, pie en 1" y (1,2) es lo contrario; son
-  subjuegos distintos y hacen falta los dos. Como en modo `only` hay un único subjuego en
-  memoria, el tope puede subir: en 16 GB de RAM, `-Dsolver.maxNodesPerState=25000000` con
-  `-PsolverHeap=10g`.
+  subjuegos distintos y hacen falta los dos. Memoria: `maxNodesPerState` es POR marcador, así
+  que en un lote se multiplica — repartí: en 16 GB / heap 10g, ~25M solo, ~12M de a dos,
+  ~8M de a tres.
 
-Receta de una noche (~8 h) para un marcador:
+**Plan de 5 noches** (~8 h cada una; ajustá `iterations` a la velocidad real que veas en
+`corrida.log` — el tiempo escala lineal):
 
 ```bash
-./gradlew test --tests "com.villo.truco.solver.GtoSolverExplorationTest" \
-  -Dsolver.run=true \
-  -Dsolver.only=2,1 \
-  -Dsolver.iterations=100000000 \
-  -Dsolver.playouts=2000000 \
-  -Dsolver.maxNodesPerState=25000000 \
-  -PsolverHeap=10g
-```
+# Noche 1 — la base de todo:
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true \
+  -Dsolver.only=2,2 -Dsolver.iterations=100000000 \
+  -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
 
-(Calibrá `iterations` con una corrida corta: el tiempo escala lineal. Referencia: (2,1) corre
-~10M iteraciones por hora por cada ~3 GHz de CPU; mirá `corrida.log` de tus corridas previas.)
+# Noche 2 (en paralelo, mismo nivel):
+#   -Dsolver.only=2,1;1,2 -Dsolver.maxNodesPerState=12000000
+# Noche 3:
+#   -Dsolver.only=2,0;1,1;0,2 -Dsolver.maxNodesPerState=8000000
+# Noche 4:
+#   -Dsolver.only=1,0;0,1 -Dsolver.maxNodesPerState=12000000
+# Noche 5:
+#   -Dsolver.only=0,0 -Dsolver.maxNodesPerState=25000000
+```
 
 Qué mejora con más iteraciones y qué no:
 
