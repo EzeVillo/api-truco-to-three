@@ -18,6 +18,13 @@ final class GameValueSolver {
   private static final int[][] SOLVE_ORDER =
       {{2, 2}, {2, 1}, {1, 2}, {2, 0}, {1, 1}, {0, 2}, {1, 0}, {0, 1}, {0, 0}};
 
+  /**
+   * Tope de infosets por marcador (acota la memoria de corridas largas). Regla orientativa:
+   * heap necesario ≈ tope × 0,3 KB × 3 (subjuego en curso + los dos retenidos para reportes).
+   */
+  private static final int MAX_NODES_PER_STATE =
+      Integer.getInteger("solver.maxNodesPerState", 6_000_000);
+
   private final double[][] values = new double[3][3];
   private final Map<String, SubgameSolver> solvers = new LinkedHashMap<>();
 
@@ -28,7 +35,8 @@ final class GameValueSolver {
     for (final int[] score : SOLVE_ORDER) {
       final int a = score[0];
       final int b = score[1];
-      final var solver = new SubgameSolver(a, b, this.values, solverSeed++);
+      final var solver = new SubgameSolver(a, b, this.values, solverSeed++,
+          MAX_NODES_PER_STATE);
       final long startedAt = System.nanoTime();
       // Los marcadores altos tienen árboles mucho más chicos y son los que definen el final
       // del game (y los que consultan los reportes): se les dedica más iteraciones.

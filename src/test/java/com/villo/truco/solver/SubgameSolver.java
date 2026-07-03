@@ -22,13 +22,21 @@ final class SubgameSolver {
   private final SplittableRandom rng;
   private final int[] deck = new int[Cards.DECK_SIZE];
 
+  /**
+   * Tope de infosets a materializar: acota la memoria en corridas largas. Alcanzado el tope,
+   * los infosets nuevos se juegan uniforme (sin aprender) pero los ya existentes — los más
+   * visitados y relevantes — se siguen refinando.
+   */
+  private final int maxNodes;
+
   SubgameSolver(final int scoreMano, final int scorePie, final double[][] valueTable,
-      final long seed) {
+      final long seed, final int maxNodes) {
 
     this.scoreMano = scoreMano;
     this.scorePie = scorePie;
     this.valueTable = valueTable;
     this.rng = new SplittableRandom(seed);
+    this.maxNodes = maxNodes;
     for (int i = 0; i < Cards.DECK_SIZE; i++) {
       this.deck[i] = i;
     }
@@ -164,8 +172,21 @@ final class SubgameSolver {
     final var strategy = new double[actions.length];
 
     if (state.turn() == traverser) {
-      final var node = this.nodes.computeIfAbsent(state.infosetKey(),
-          k -> new Node(actions.length));
+      var node = this.nodes.get(state.infosetKey());
+      if (node == null && this.nodes.size() < this.maxNodes) {
+        node = new Node(actions.length);
+        this.nodes.put(state.infosetKey(), node);
+      }
+      if (node == null) {
+        // Tope de memoria alcanzado: evaluar bajo mezcla uniforme sin acumular regrets.
+        double expected = 0;
+        for (final int action : actions) {
+          final var child = state.copy();
+          child.apply(action);
+          expected += this.traverse(child, traverser, iteration) / actions.length;
+        }
+        return expected;
+      }
       node.currentStrategy(strategy);
       final var utilities = new double[actions.length];
       double expected = 0;

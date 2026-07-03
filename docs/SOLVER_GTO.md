@@ -13,6 +13,51 @@ parte del código de producción ni afecta la cobertura JaCoCo ni las reglas de 
 - Validar (o refutar) heurísticas del bot (`EnvidoDecisionPolicy`, futuras tablas de apertura)
   contra la estrategia de equilibrio.
 
+## Cómo funciona por dentro
+
+**No es fuerza bruta.** Simular millones de partidas al azar mide el valor de *una política
+dada*, no del juego; y recorrer el árbol completo estilo ajedrez (minimax) no aplica porque hay
+información oculta: en equilibrio la jugada óptima es una **mezcla de probabilidades** (como el
+bluff en póker), no una "mejor jugada" determinista.
+
+Lo que se usa es **CFR con Monte Carlo** (counterfactual regret minimization, la técnica de los
+solvers de póker), en tres capas:
+
+1. **Motor de reglas puro** (`RoundState`): el juego exacto del backend como función
+   `(estado, acción) → estado`, sin Spring ni eventos. Su fidelidad no se asume: se verifica
+   por fuzzing contra el agregado real (ver tests más abajo).
+
+2. **MCCFR — aprendizaje por arrepentimiento.** La unidad es el *infoset*: lo que un jugador
+   sabe en un punto de decisión = sus 3 cartas + todo lo público (cantos, respuestas, cartas
+   jugadas, tantos revelados tras un quiero). Para cada infoset se guarda un **regret** por
+   acción. El ciclo, millones de veces:
+
+   1. Se reparten 6 cartas al azar.
+   2. Se recorre la round: un jugador (alterna por iteración) prueba **todas** sus acciones en
+      cada decisión suya; el rival juega muestreando su estrategia actual (*external sampling*).
+   3. En cada decisión del primero:
+      `regret[acción] += (pago que hubiera dado esa acción) − (pago de la mezcla actual)`.
+   4. La estrategia de la iteración siguiente es proporcional a los regrets positivos
+      (*regret matching*): de lo que más te arrepentís, más jugás.
+
+   El teorema de base (Zinkevich et al., 2007) garantiza que la **estrategia promedio** de este
+   proceso converge al equilibrio de Nash: ambos lados se auto-corrigen hasta que ninguno tiene
+   de qué arrepentirse. El promedio usa ponderación lineal (LCFR) para que la fase inicial
+   uniforme se diluya rápido.
+
+3. **Descomposición por marcador.** Como toda round suma ≥1 punto, el marcador solo avanza:
+   los 9 estados (0..2, 0..2) forman un DAG y se resuelven de atrás hacia adelante — (2,2)
+   primero, (0,0) último — usando como pago terminal de cada round el valor ya resuelto del
+   marcador al que se cae (con la mano alternada). Nunca se resuelve el game entero de una:
+   solo rounds. Los marcadores decisivos (suma alta) reciben multiplicadores de iteraciones
+   (×2/×4/×8) porque sus árboles son chicos y sus valores alimentan a todos los demás.
+
+**Memoria**: los infosets usan cartas e historia exactas (sin abstracción), así que la tabla
+crece con las iteraciones. Dos válvulas la acotan: los subjuegos que los reportes no consultan
+se descartan al terminar, y `solver.maxNodesPerState` (default 6M) frena la creación de
+infosets nuevos al llegar al tope — desde ahí las iteraciones siguen refinando los casilleros
+ya descubiertos (los más visitados, que son los relevantes) sin crecer en memoria.
+
 ## Arquitectura
 
 | Pieza | Rol |
@@ -40,7 +85,40 @@ parte del código de producción ni afecta la cobertura JaCoCo ni las reglas de 
 - `solver.iterations`: iteraciones MCCFR *base* por marcador (los marcadores decisivos reciben
   un multiplicador ×2/×4/×8). Más iteraciones ⇒ mejor convergencia (el costo es ~lineal).
 - `solver.playouts`: playouts Monte Carlo para estimar el valor de cada marcador.
-- Reporte en `build/reports/solver/solver-gto.txt` (y stdout).
+- `solver.maxNodesPerState`: tope de infosets por marcador (default 6.000.000; acota memoria).
+- `solver.seed`: semilla (default fija, para reproducibilidad).
+- `-PsolverHeap`: heap del JVM de tests (default `4g`).
+- Reporte incremental en `build/reports/solver/solver-gto.txt` (y stdout) — se puede mirar
+  mientras corre.
+
+### Corrida larga (dejarla toda la noche)
+
+El tiempo escala lineal con las iteraciones (referencia: base 30k ≈ 1,5 min de solve en una
+máquina de escritorio). La memoria NO debe escalar con ellas: hay que fijar el tope de nodos
+según el heap disponible. Regla: `heap ≈ maxNodesPerState × 0,3 KB × 3` (el subjuego en curso
+más los dos retenidos para reportes), dejando margen para el sistema operativo.
+
+Receta para una máquina de **16 GB de RAM** (≈ 4-6 horas de cómputo):
+
+```bash
+./gradlew test --tests "com.villo.truco.solver.GtoSolverExplorationTest" \
+  -Dsolver.run=true \
+  -Dsolver.iterations=5000000 \
+  -Dsolver.playouts=2000000 \
+  -Dsolver.maxNodesPerState=10000000 \
+  -PsolverHeap=10g
+```
+
+Qué mejora con una corrida larga y qué no:
+
+- **Mejora mucho**: la tabla de valores V(a,b) (el error del playout con 2M de muestras baja a
+  ±0,001), las estrategias de los marcadores altos (2-2, 2-1, 1-2) y todas las decisiones de
+  *primer nivel* (aperturas, respuestas al primer canto).
+- **Mejora con rendimiento decreciente**: las decisiones profundas de los marcadores tempranos
+  (p. ej. tercera mano de la round en 0-0). El cuello es el conteo de infosets exactos, no las
+  iteraciones; la solución de fondo es la abstracción por clases de mano (ver próximos pasos).
+- Si la corrida se corta (Ctrl+C, reinicio), no se pierde nada ya impreso en el reporte, pero
+  el solve no es reanudable: cada corrida arranca de cero.
 
 ## Resultados de referencia (30k base, 2026-07-02)
 
@@ -81,5 +159,6 @@ Hallazgos estructurales (aproximados; mejorar con más iteraciones):
 - **Sin medición de explotabilidad**: falta un cálculo de best response para certificar la
   distancia al equilibrio. Hasta entonces, los valores son estimaciones convergentes pero sin
   cota formal.
-- La memoria pico es ~un subjuego (los solvers no consultados por reportes se descartan);
-  el task `test` corre con `maxHeapSize=4g`.
+- La memoria pico es ~un subjuego más los dos retenidos para reportes (el resto se descarta),
+  acotada por `solver.maxNodesPerState`; el heap del task `test` se ajusta con `-PsolverHeap`
+  (default `4g`).
