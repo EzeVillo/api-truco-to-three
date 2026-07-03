@@ -50,6 +50,11 @@ class GtoSolverExplorationTest {
         + " playouts=" + playouts + " brDeals=" + brDeals + " seed=" + seed
         + " resume=" + resume + "\n", StandardCharsets.UTF_8,
         StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+    report(file, "Leyenda: (a,b) = (puntos del MANO de la round, puntos del PIE). "
+        + "V = P(gana el game quien es mano de esa round); el pie gana con 1-V. "
+        + "explotabilidad>=e = cota inferior (best response codicioso). "
+        + "infosets en el tope de solver.maxNodesPerState = cap de memoria alcanzado "
+        + "(las lineas profundas raras quedan sin refinar).");
 
     final var solver = new GameValueSolver();
     solver.solveAll(iterations, playouts, brDeals, brRollouts, seed, checkpoint,
