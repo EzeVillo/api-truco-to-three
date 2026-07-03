@@ -234,6 +234,66 @@ final class SubgameSolver {
   }
 
   /**
+   * Cota INFERIOR de explotabilidad, estilo local best response: un agente codicioso juega
+   * contra la estrategia promedio evaluando cada acción propia con rollouts y eligiendo la
+   * mejor. El resultado de sus trayectorias es el valor de UNA estrategia concreta contra el
+   * promedio — por definición ≤ al best response exacto — así que
+   * ε̂ = max(0, BRmano + BRpie − 1) subestima la explotabilidad real. Si ε̂ es chico, ni este
+   * explotador le saca ventaja al equilibrio aproximado (buena señal, no certificado).
+   */
+  double exploitabilityLowerBound(final int dealsPerRole, final int rolloutsPerAction) {
+
+    final double brMano = this.greedyResponseValue(0, dealsPerRole, rolloutsPerAction);
+    final double brPie = this.greedyResponseValue(1, dealsPerRole, rolloutsPerAction);
+    return Math.max(0, brMano + brPie - 1);
+  }
+
+  private double greedyResponseValue(final int brRole, final int deals, final int rollouts) {
+
+    double total = 0;
+    for (int d = 0; d < deals; d++) {
+      final var state = this.dealRound();
+      while (!state.isTerminal()) {
+        final int[] actions = state.legalActions();
+        if (state.turn() == brRole && actions.length > 1) {
+          int best = 0;
+          double bestValue = Double.NEGATIVE_INFINITY;
+          for (int a = 0; a < actions.length; a++) {
+            double sum = 0;
+            for (int r = 0; r < rollouts; r++) {
+              final var child = state.copy();
+              child.apply(actions[a]);
+              sum += this.rolloutUtilityForMano(child);
+            }
+            final double value = brRole == 0 ? sum : -sum;
+            if (value > bestValue) {
+              bestValue = value;
+              best = a;
+            }
+          }
+          state.apply(actions[best]);
+        } else {
+          state.apply(actions[this.sample(this.playStrategyFor(state))]);
+        }
+      }
+      final double utilityMano = this.utilityForMano(state);
+      total += brRole == 0 ? utilityMano : 1 - utilityMano;
+    }
+    return total / deals;
+  }
+
+  /** Completa un playout con la estrategia promedio y devuelve la utilidad del mano. */
+  private double rolloutUtilityForMano(final RoundState from) {
+
+    var state = from;
+    while (!state.isTerminal()) {
+      final int[] actions = state.legalActions();
+      state.apply(actions[this.sample(this.playStrategyFor(state))]);
+    }
+    return this.utilityForMano(state);
+  }
+
+  /**
    * Estima el valor del subjuego para el mano jugando ambos la estrategia promedio
    * (playouts Monte Carlo sobre repartos al azar).
    */

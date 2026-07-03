@@ -38,18 +38,31 @@ class GtoSolverExplorationTest {
 
     final int iterations = Integer.getInteger("solver.iterations", 200_000);
     final int playouts = Integer.getInteger("solver.playouts", 200_000);
+    final int brDeals = Integer.getInteger("solver.brDeals", 2000);
+    final int brRollouts = Integer.getInteger("solver.brRollouts", 32);
     final long seed = Long.getLong("solver.seed", 20260702L);
+    final boolean resume = Boolean.parseBoolean(System.getProperty("solver.resume", "true"));
 
     Files.createDirectories(REPORT_DIR);
     final var file = REPORT_DIR.resolve("solver-gto.txt");
+    final var checkpoint = resume ? REPORT_DIR.resolve("checkpoint.properties") : null;
     Files.writeString(file, "Solver GTO truco-to-three — iteraciones=" + iterations
-        + " playouts=" + playouts + " seed=" + seed + "\n", StandardCharsets.UTF_8,
+        + " playouts=" + playouts + " brDeals=" + brDeals + " seed=" + seed
+        + " resume=" + resume + "\n", StandardCharsets.UTF_8,
         StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 
     final var solver = new GameValueSolver();
-    solver.solveAll(iterations, playouts, seed,
-        (a, b, value, infosets, seconds) -> report(file, String.format(Locale.ROOT,
-            "resuelto (%d,%d): V=%.4f  infosets=%,d  %.1fs", a, b, value, infosets, seconds)));
+    solver.solveAll(iterations, playouts, brDeals, brRollouts, seed, checkpoint,
+        (a, b, value, infosets, seconds, exploitability, resumed) -> {
+          if (resumed) {
+            report(file, String.format(Locale.ROOT,
+                "reanudado (%d,%d): V=%.4f (checkpoint)", a, b, value));
+          } else {
+            report(file, String.format(Locale.ROOT,
+                "resuelto (%d,%d): V=%.4f  explotabilidad≥%.4f  infosets=%,d  %.1fs",
+                a, b, value, exploitability, infosets, seconds));
+          }
+        });
 
     this.reportValueTable(file, solver);
     this.reportTwoTwoOpening(file, solver);
@@ -71,6 +84,10 @@ class GtoSolverExplorationTest {
     report(file, String.format(Locale.ROOT,
         "Pie en 2-2: %.4f | Pie abajo (mano 2, pie 1): %.4f",
         1 - solver.value(2, 2), 1 - solver.value(2, 1)));
+    // Vara de convergencia: 2-2 tiene solución exacta en forma cerrada (ver docs/SOLVER_GTO.md).
+    report(file, String.format(Locale.ROOT,
+        "Chequeo de convergencia: V(2,2) solver=%.4f vs exacto=0.7504 (delta=%+.4f)",
+        solver.value(2, 2), solver.value(2, 2) - 0.7504));
   }
 
   /** Apertura del mano en 2-2 (sin cartas jugadas): mezcla de acciones por tanto. */
