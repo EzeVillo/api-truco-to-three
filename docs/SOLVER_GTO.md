@@ -69,10 +69,11 @@ no certificado formal — el best response exacto es infactible: el árbol públ
 exactas tiene ~10⁹ secuencias). La vara complementaria es el **chequeo contra la forma cerrada
 de 2-2** (V=0.7504) que el reporte imprime como delta.
 
-**Memoria**: la tabla crece con las iteraciones. Dos válvulas la acotan: los subjuegos que los
-reportes no consultan se descartan al terminar, y `solver.maxNodesPerState` (default 6M) frena
-la creación de infosets nuevos al llegar al tope — desde ahí las iteraciones siguen refinando
-los casilleros ya descubiertos (los más visitados, que son los relevantes) sin crecer.
+**Memoria**: la tabla crece con las iteraciones. Dos válvulas la acotan: cada subjuego se
+**exporta a disco y se descarta** apenas se resuelve (solo hay uno vivo a la vez), y
+`solver.maxNodesPerState` (default 6M) frena la creación de infosets nuevos al llegar al tope —
+desde ahí las iteraciones siguen refinando los casilleros ya descubiertos (los más visitados,
+que son los relevantes) sin crecer.
 
 ## Arquitectura
 
@@ -81,7 +82,8 @@ los casilleros ya descubiertos (los más visitados, que son los relevantes) sin 
 | `Cards`           | Cartas como enteros 0..39 con jerarquía de truco y tantos precalculados.                                                                                                            |
 | `RoundState`      | Motor puro de una round: espeja exactamente la máquina de estados de `Match`/`Round` (turnos, checkpoints, envido/truco, ancho de espada, QYMVAM, fold, punto exacto).              |
 | `SubgameSolver`   | MCCFR external sampling sobre "una round que arranca con marcador (a,b)", con promediado lineal (LCFR).                                                                             |
-| `GameValueSolver` | Descomposición por marcador estilo *match equity table*: resuelve los 9 estados (0..2, 0..2) de atrás hacia adelante — (2,2) primero — porque toda round suma ≥1 punto (es un DAG). |
+| `GameValueSolver` | Descomposición por marcador estilo *match equity table*: resuelve los 9 estados (0..2, 0..2) de atrás hacia adelante — (2,2) primero — porque toda round suma ≥1 punto (es un DAG). Entrega cada subjuego resuelto al listener para exportar y recién ahí lo descarta. |
+| `StrategyReports` | Tablas legibles por marcador: apertura del mano y respuestas del pie, por tanto.                                                                                                    |
 
 **Equivalencia garantizada por tests** (corren en CI):
 
@@ -98,59 +100,76 @@ los casilleros ya descubiertos (los más visitados, que son los relevantes) sin 
   -Dsolver.run=true -Dsolver.iterations=30000 -Dsolver.playouts=200000
 ```
 
-- `solver.iterations`: iteraciones MCCFR *base* por marcador (los marcadores decisivos reciben
-  un multiplicador ×2/×4/×8). Más iteraciones ⇒ mejor convergencia (el costo es ~lineal).
+- `solver.iterations`: iteraciones MCCFR *base* por marcador (en corrida completa, los
+  marcadores decisivos reciben un multiplicador ×2/×4/×8; en modo `only` se usa tal cual).
 - `solver.playouts`: playouts Monte Carlo para estimar el valor de cada marcador.
 - `solver.maxNodesPerState`: tope de infosets por marcador (default 6.000.000; acota memoria).
 - `solver.brDeals` / `solver.brRollouts`: muestras para la cota de explotabilidad
   (defaults 2.000 / 32; `-Dsolver.brDeals=0` la desactiva).
-- `solver.resume`: reanudación por checkpoint (default `true`; ver abajo).
+- `solver.only=a,b`: resuelve **un solo marcador** (ver "modo por marcador").
+- `solver.exportMinVisits`: umbral de visitas para entrar al libro exportado (default 20).
+- `solver.resume=false`: ignora el checkpoint.
 - `solver.seed`: semilla (default fija, para reproducibilidad).
 - `-PsolverHeap`: heap del JVM de tests (default `4g`).
-- Reporte incremental en `build/reports/solver/solver-gto.txt` (y stdout) — se puede mirar
-  mientras corre.
 
-### Reanudación (checkpoint)
+### Salidas — todo queda en `solver-output/` (durable, gitignoreada)
 
-Cada marcador resuelto se persiste en `build/reports/solver/checkpoint.properties` (su valor:
-8 bytes; las tablas de regrets no se serializan, no vale la pena). Si la corrida se corta
-(Ctrl+C, reinicio), **relanzar el mismo comando reanuda**: los marcadores ya resueltos se
-saltean y solo se pierde el que estaba en curso. Dos excepciones deliberadas:
+| Archivo                 | Contenido                                                                                                        |
+|-------------------------|------------------------------------------------------------------------------------------------------------------|
+| `marcador-a-b.txt`      | Tablas de estrategia por tanto de ese marcador: apertura del mano y respuestas del pie (a carta y a cada canto). Se escribe **apenas el marcador se resuelve**. |
+| `libro-a-b.tsv.gz`      | La política completa por infoset (`clave → visitas → acción:prob`), consumible por el bot.                        |
+| `checkpoint.properties` | Valor e iteraciones por marcador (reanudación).                                                                    |
+| `resumen.txt`           | Tabla de valores V(a,b) con lo mejor conocido hasta ahora (reescrito en cada corrida).                             |
+| `corrida.log`           | Historial de todas las corridas (solo se anexa).                                                                   |
 
-- **(2,2) y (2,1) se re-resuelven siempre**: sus tablas de estrategia (que viven solo en
-  memoria) alimentan los reportes. Son de los más baratos.
-- **Cambiar `solver.iterations` invalida el checkpoint** (se guarda adentro): una corrida con
-  otra calidad arranca de cero, sin mezclar valores de calidades distintas.
+Nada de esto vive en `build/`: sobrevive a `gradlew clean` y a cortar corridas. Lo caro que
+NO se persiste son las tablas de regrets en crudo (gigabytes): por eso cortar a mitad de un
+marcador pierde el progreso de **ese** marcador, y solo de ese.
 
-### Corrida larga (dejarla toda la noche)
+### Reanudación y modo por marcador
 
-El tiempo escala lineal con las iteraciones (referencia: base 30k ≈ 1,5 min de solve en una
-máquina de escritorio). La memoria NO debe escalar con ellas: hay que fijar el tope de nodos
-según el heap disponible. Regla: `heap ≈ maxNodesPerState × 0,3 KB × 3` (el subjuego en curso
-más los dos retenidos para reportes), dejando margen para el sistema operativo.
+El checkpoint es **por marcador** (`V.a-b` + `I.a-b` = con cuántas iteraciones se resolvió).
 
-Receta para una máquina de **16 GB de RAM** (≈ 4-6 horas de cómputo):
+- **Corrida completa interrumpida**: relanzar el mismo comando saltea los marcadores ya
+  resueltos con esas mismas iteraciones y rehace solo el que estaba en curso.
+- **Modo por marcador** (`-Dsolver.only=a,b`): resuelve únicamente ese marcador, con toda la
+  RAM y todo el tiempo para él, usando como terminales los valores checkpointeados de sus
+  sucesores (falla con mensaje claro si faltan). Ideal para dedicarle **una noche a cada
+  marcador**, en este orden de dependencia:
+
+  ```
+  (2,2)  →  (2,1) y (1,2)  →  (2,0), (1,1) y (0,2)  →  (1,0) y (0,1)  →  (0,0)
+  ```
+
+  Ojo: (a,b) no es simétrico — (2,1) es "mano en 2, pie en 1" y (1,2) es lo contrario; son
+  subjuegos distintos y hacen falta los dos. Como en modo `only` hay un único subjuego en
+  memoria, el tope puede subir: en 16 GB de RAM, `-Dsolver.maxNodesPerState=25000000` con
+  `-PsolverHeap=10g`.
+
+Receta de una noche (~8 h) para un marcador:
 
 ```bash
 ./gradlew test --tests "com.villo.truco.solver.GtoSolverExplorationTest" \
   -Dsolver.run=true \
-  -Dsolver.iterations=5000000 \
+  -Dsolver.only=2,1 \
+  -Dsolver.iterations=100000000 \
   -Dsolver.playouts=2000000 \
-  -Dsolver.maxNodesPerState=10000000 \
+  -Dsolver.maxNodesPerState=25000000 \
   -PsolverHeap=10g
 ```
 
-Qué mejora con una corrida larga y qué no:
+(Calibrá `iterations` con una corrida corta: el tiempo escala lineal. Referencia: (2,1) corre
+~10M iteraciones por hora por cada ~3 GHz de CPU; mirá `corrida.log` de tus corridas previas.)
 
-- **Mejora mucho**: la tabla de valores V(a,b) (el error del playout con 2M de muestras baja a
-  ±0,001), las estrategias de los marcadores altos (2-2, 2-1, 1-2) y todas las decisiones de
-  *primer nivel* (aperturas, respuestas al primer canto).
-- **Mejora con rendimiento decreciente**: las decisiones profundas de los marcadores tempranos
-  (p. ej. tercera mano de la round en 0-0), aún con la abstracción de clases.
-- **Cómo saber si alcanzó**: mirar en el reporte la cota `explotabilidad≥ε̂` por marcador
-  (debería bajar bien por debajo de 0,05) y el delta de V(2,2) contra el exacto 0,7504.
-- Si la corrida se corta, relanzar el mismo comando **reanuda desde el checkpoint** (se pierde
-  solo el marcador en curso).
+Qué mejora con más iteraciones y qué no:
+
+- **Mejora mucho**: la tabla de valores V(a,b), las estrategias de los marcadores altos y
+  todas las decisiones de primer nivel (aperturas, respuestas al primer canto).
+- **Mejora con rendimiento decreciente**: las decisiones profundas; en marcadores que tocan el
+  tope de nodos, ε̂ se aplana (las líneas nunca materializadas quedan uniformes) — subir el
+  tope requiere RAM, no tiempo.
+- **Cómo saber si alcanzó**: la cota `explotabilidad≥ε̂` por marcador (idealmente < 0,05) y el
+  delta de V(2,2) contra el exacto 0,7504.
 
 ## Resultados de referencia (30k base, con abstracción, 2026-07-03)
 

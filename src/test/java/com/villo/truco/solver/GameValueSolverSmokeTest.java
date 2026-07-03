@@ -19,7 +19,7 @@ class GameValueSolverSmokeTest {
   void solvesAllScoreStatesWithSaneValues() {
 
     final var solver = new GameValueSolver();
-    final double[][] values = solver.solveAll(800, 20_000, 0, 0, 42L, null, null);
+    final double[][] values = solver.solveAll(800, 20_000, 0, 0, 42L, null, null, null);
 
     for (int a = 0; a < 3; a++) {
       for (int b = 0; b < 3; b++) {

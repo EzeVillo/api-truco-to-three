@@ -47,3 +47,6 @@ out/
 Thumbs.db
 *.tmp
 *.swp
+
+# Salidas durables del solver GTO (ver docs/SOLVER_GTO.md)
+solver-output/

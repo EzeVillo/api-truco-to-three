@@ -37,6 +37,25 @@ public final class RoundState {
   private static final int POINTS_TO_WIN = 3;
   private static final int NONE = -1;
 
+  /** Etiqueta legible de una acción (para reportes y el libro exportado). */
+  public static String actionLabel(final int action) {
+
+    if (action >= 0 && action < Cards.DECK_SIZE) {
+      return Cards.name(action);
+    }
+    return switch (action) {
+      case FOLD -> "MAZO";
+      case CALL_TRUCO -> "TRUCO";
+      case ENVIDO -> "ENVIDO";
+      case REAL_ENVIDO -> "REAL";
+      case FALTA_ENVIDO -> "FALTA";
+      case ENVIDO_QUIERO, TRUCO_QUIERO -> "QUIERO";
+      case ENVIDO_NO_QUIERO, TRUCO_NO_QUIERO -> "NO_QUIERO";
+      case TRUCO_QYMVAM -> "QYMVAM";
+      default -> "?" + action;
+    };
+  }
+
   /**
    * Cartas originales en orden canónico (rango de truco desc, id asc): índices 0..2 = mano,
    * 3..5 = pie. El orden canónico hace que la posición i-ésima signifique lo mismo en todas

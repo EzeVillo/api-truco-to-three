@@ -44,13 +44,21 @@ final class SubgameSolver {
 
   static final class Node {
 
+    /** Acciones del infoset (códigos de RoundState; caben en byte), para el export. */
+    final byte[] actions;
     final double[] regret;
     final double[] strategySum;
+    /** Veces que se acumuló estrategia promedio (para filtrar el export por confiabilidad). */
+    int visits;
 
-    Node(final int actions) {
+    Node(final int[] actions) {
 
-      this.regret = new double[actions];
-      this.strategySum = new double[actions];
+      this.actions = new byte[actions.length];
+      for (int i = 0; i < actions.length; i++) {
+        this.actions[i] = (byte) actions[i];
+      }
+      this.regret = new double[actions.length];
+      this.strategySum = new double[actions.length];
     }
 
     void currentStrategy(final double[] out) {
@@ -99,6 +107,43 @@ final class SubgameSolver {
   int infosetCount() {
 
     return this.nodes.size();
+  }
+
+  /**
+   * Vuelca la política promedio a un TSV comprimido (una línea por infoset con al menos
+   * {@code minVisits} acumulaciones): {@code clave<TAB>visitas<TAB>accion:prob ...}.
+   * Es el "libro" consumible por el bot. Devuelve cuántos infosets exportó.
+   */
+  int exportPolicy(final java.nio.file.Path file, final int minVisits) {
+
+    int exported = 0;
+    try (var out = new java.io.PrintWriter(new java.io.OutputStreamWriter(
+        new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(file)),
+        java.nio.charset.StandardCharsets.UTF_8))) {
+      out.println("# marcador (" + this.scoreMano + "," + this.scorePie
+          + ") | clave: rol|claseMano|historia | visitas | accion:probabilidad");
+      for (final var entry : this.nodes.entrySet()) {
+        final var node = entry.getValue();
+        if (node.visits < minVisits) {
+          continue;
+        }
+        final var avg = node.averageStrategy();
+        final var line = new StringBuilder(entry.getKey()).append('\t').append(node.visits)
+            .append('\t');
+        for (int i = 0; i < avg.length; i++) {
+          if (i > 0) {
+            line.append(' ');
+          }
+          line.append(RoundState.actionLabel(node.actions[i]))
+              .append(':').append(String.format(java.util.Locale.ROOT, "%.4f", avg[i]));
+        }
+        out.println(line);
+        exported++;
+      }
+    } catch (final java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    return exported;
   }
 
   Node node(final String infosetKey) {
@@ -174,7 +219,7 @@ final class SubgameSolver {
     if (state.turn() == traverser) {
       var node = this.nodes.get(state.infosetKey());
       if (node == null && this.nodes.size() < this.maxNodes) {
-        node = new Node(actions.length);
+        node = new Node(actions);
         this.nodes.put(state.infosetKey(), node);
       }
       if (node == null) {
@@ -214,6 +259,7 @@ final class SubgameSolver {
       for (int a = 0; a < actions.length; a++) {
         node.strategySum[a] += iteration * strategy[a];
       }
+      node.visits++;
     }
     final var child = state.copy();
     child.apply(actions[this.sample(strategy)]);
