@@ -149,24 +149,45 @@ El checkpoint es **por marcador** (`V.a-b` + `I.a-b` = con cuántas iteraciones 
   que en un lote se multiplica — repartí: en 16 GB / heap 10g, ~25M solo, ~12M de a dos,
   ~8M de a tres.
 
-**Plan de 5 noches** (~8 h cada una; ajustá `iterations` a la velocidad real que veas en
-`corrida.log` — el tiempo escala lineal):
+**Runbook — corrida completa, un marcador por vez, en orden de dependencia.**
+
+> **Lección de la corrida 2026-07-03**: los lotes en paralelo (`-Dsolver.only=a,b;c,d`)
+> **reparten** `maxNodesPerState` entre los marcadores y matan de hambre a los de árbol grande.
+> (1,2) con 12M nodos quedó en explotabilidad ≥0,71, mientras (2,1) con los mismos 12M cerró en
+> 0,25. Por eso: **cada marcador solo, con todo el tope de nodos (~25M) y todo el heap**. Los
+> lotes conviene reservarlos solo para celdas de árbol chico si hace falta apurar.
+
+Respetá el orden (nivel 4 → 0): cada marcador hereda como terminales los valores
+checkpointeados de sus sucesores, así que estos tienen que estar **bien convergidos** antes.
+Mirá `explotabilidad≥ε̂` en `corrida.log` después de cada uno (apuntá a < 0,30); si un sucesor
+quedó feo, rehacelo antes de bajar de nivel. El `;` va entre comillas solo en los lotes — estos
+comandos no lo tienen, así que se copian tal cual (Git Bash o PowerShell).
 
 ```bash
-# Noche 1 — la base de todo:
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true \
-  -Dsolver.only=2,2 -Dsolver.iterations=100000000 \
-  -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+# Nivel 4 — la base de todo
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
 
-# Noche 2 (en paralelo, mismo nivel):
-#   -Dsolver.only=2,1;1,2 -Dsolver.maxNodesPerState=12000000
-# Noche 3:
-#   -Dsolver.only=2,0;1,1;0,2 -Dsolver.maxNodesPerState=8000000
-# Noche 4:
-#   -Dsolver.only=1,0;0,1 -Dsolver.maxNodesPerState=12000000
-# Noche 5:
-#   -Dsolver.only=0,0 -Dsolver.maxNodesPerState=25000000
+# Nivel 3
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+
+# Nivel 2
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+
+# Nivel 1
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+
+# Nivel 0 — el game entero, el árbol más pesado
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
 ```
+
+Heap: `10g` es el valor probado con 25M nodos en 16 GB (así corrió el 2-2). Si tu máquina
+aguanta, subilo a 12-14g (más aire de GC); si alguna tira `OutOfMemoryError`, bajá
+`maxNodesPerState` a 20M. El tiempo escala lineal con las iteraciones — calibrá contra lo que
+veas en `corrida.log`.
 
 Qué mejora con más iteraciones y qué no:
 
