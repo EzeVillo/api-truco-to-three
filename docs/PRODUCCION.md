@@ -4,7 +4,7 @@
 
 El Worker `truco-api` recibe REST y WebSocket/STOMP por HTTPS/WSS, aplica rate limiting
 y reenvía al único backend en Render. Su URL pública es
-`https://truco-api.ezevillodev.workers.dev`. No se modifica el DNS de DonWeb ni la raíz.
+`https://truco-api.ezevillodev.workers.dev`, sin un registro DNS propio en la zona.
 Es independiente del Worker de IBIT. El código y su configuración están en `gateway/`.
 
 El frontend se publica en `https://truco.ezevillo.com/`. El origen de sus requests es
@@ -59,15 +59,23 @@ un invitado de prueba, completa STOMP y recibe un evento privado, con y sin el W
 Sus despliegues usan Wrangler con la cuenta Cloudflare del operador;
 no copiar su token OAuth amplio a GitHub Actions. Publicar primero
 el Worker y su secreto, después el frontend y por último Render con la protección activa.
-Para rollback al frontend directo anterior, desactivar primero `TRUCO_GATEWAY_ENABLED`;
-eso abre temporalmente el bypass y debe revertirse al terminar la incidencia. No rotar JWT
-ni credenciales de PostgreSQL.
+Para revertir un despliegue, restaurar la versión anterior del Worker o el digest
+anterior de Render manteniendo la protección del gateway y sus secretos.
 
-## Documentación a actualizar
+## Estado comprobado el 2026-11-03
 
-- `README.md`: perfil de producción, logs sin payloads y operación del despliegue nativo.
-- `docs/CONTRATOS_API.md`: sin cambios de endpoints, DTOs, enums ni eventos; esta migración
-  modifica el origen autorizado y la exposición de diagnóstico del perfil `prod`.
+El gateway está publicado con el origen del nuevo subdominio. Se actualizó sólo
+`TRUCO_ALLOWED_ORIGINS` en Render mediante una operación que conserva las demás
+variables sin consultar sus valores. El redespliegue terminó en `live` usando
+la misma imagen `ghcr.io/ezevillo/api-truco-to-three:latest`, construida desde
+`13e7f51`, con digest
+`sha256:95ab2734bba48c0ae97590e035846b6d435e1f23d309d9546b9066fa4bde534e`.
+El push a `master` no publicó una nueva imagen nativa.
+
+Las comprobaciones públicas verificaron preflight web/nativo, REST sin sesión
+(`401` con CORS correcto), SockJS (`200`) y WebSocket (`101`, seguido de rechazo
+STOMP de autenticación anónima). El origen anterior quedó rechazado. Esto acredita
+el transporte y CORS, no una partida autenticada ni el despliegue de todo `master`.
 
 ## Perfil de producción
 
@@ -107,6 +115,9 @@ en Render al ejecutar la imagen y nunca se guardan en el repositorio.
 
 ## Orden de publicación y recuperación
 
+Este procedimiento se aplica cuando cambia la imagen. Un cambio del origen
+permitido puede aplicarse mediante la variable externa sin generar otra imagen.
+
 1. Verificar tests y `processAot` con perfil `prod`; generar la imagen mediante `release.yml`.
 2. Conservar la imagen/digest anterior para rollback. No publicar cambios locales ajenos
    a la migración ni rotar el secreto JWT como parte automática de este cambio.
@@ -130,7 +141,8 @@ en Render al ejecutar la imagen y nunca se guardan en el repositorio.
 - Mantener **una instancia** hasta resolver la distribución del broker STOMP, presencia y
   schedulers. Subir réplicas sin esos cambios puede perder entregas y duplicar procesos.
 - Un dominio como `api-truco.ezevillo.com` puede desacoplar la URL pública del proveedor;
-  requiere alta en Render y DNS. No cambiar la URL del frontend antes de verificar TLS.
+  debe asociarse al Worker `truco-api` y verificar DNS/TLS en Cloudflare antes de
+  actualizar el cliente, conservando a Render detrás del gateway.
 
 Estos puntos son requisitos operativos por verificar, no garantías que dé el build.
 
