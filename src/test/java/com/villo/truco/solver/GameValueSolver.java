@@ -33,7 +33,7 @@ final class GameValueSolver {
 
   /**
    * Tope de infosets por marcador (acota la memoria de corridas largas). Regla orientativa:
-   * heap necesario ≈ tope × 0,3 KB + margen (solo hay un subjuego vivo a la vez).
+   * heap necesario ≈ tope × 0,06 KB + margen (solo hay un subjuego vivo a la vez).
    */
   private static final int MAX_NODES_PER_STATE =
       Integer.getInteger("solver.maxNodesPerState", 6_000_000);

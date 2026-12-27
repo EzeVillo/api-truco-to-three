@@ -62,8 +62,8 @@ public final class RoundState {
    * las manos de una misma clase (requisito para la abstracción de los infosets).
    */
   private final int[] orig;
-  private final String handKeyMano;
-  private final String handKeyPie;
+  private final int handKeyMano;
+  private final int handKeyPie;
 
   /** Bitmask de cartas aún en mano (bit i sobre las 3 propias). */
   private int remainingMano = 0b111;
@@ -94,13 +94,24 @@ public final class RoundState {
   /** Al terminar: rol que ganó el game, o NONE si la round terminó sin cerrar el game. */
   private int gameWinner = NONE;
 
+  /** Los tantos se cantaron: desde ahí la mano del rival queda condicionada por un tanto exacto. */
+  private boolean tantosRevealed = false;
+
   /**
-   * Historia observable POR ROL: las cartas propias jugadas se registran por rango (abstracción)
-   * y las del rival por carta exacta (sus palos informan las creencias de envido). Todo lo demás
-   * (cantos, respuestas, tantos revelados) es idéntico en ambas.
+   * Historia observable POR ROL, resumida en hashes de 64 bits. La versión completa registra las
+   * cartas del rival por rango + patrón de palos (si repite el palo de una anterior); la versión sin
+   * palos, solo por rango. Las propias van siempre por rango. Ver {@link #infosetKey()}.
    */
-  private StringBuilder histMano = new StringBuilder(48);
-  private StringBuilder histPie = new StringBuilder(48);
+  private long histMano = 1;
+  private long histPie = 1;
+  private long histMano0 = 1;
+  private long histPie0 = 1;
+
+  /** Palos mostrados por cada rol, en orden: 2 bits por carta. */
+  private int suitsShownMano = 0;
+  private int suitsShownPie = 0;
+  private int shownMano = 0;
+  private int shownPie = 0;
 
   public RoundState(final int[] manoCards, final int[] pieCards, final int scoreMano,
       final int scorePie) {
@@ -138,8 +149,15 @@ public final class RoundState {
     this.scoreMano = other.scoreMano;
     this.scorePie = other.scorePie;
     this.gameWinner = other.gameWinner;
-    this.histMano = new StringBuilder(other.histMano);
-    this.histPie = new StringBuilder(other.histPie);
+    this.tantosRevealed = other.tantosRevealed;
+    this.histMano = other.histMano;
+    this.histPie = other.histPie;
+    this.histMano0 = other.histMano0;
+    this.histPie0 = other.histPie0;
+    this.suitsShownMano = other.suitsShownMano;
+    this.suitsShownPie = other.suitsShownPie;
+    this.shownMano = other.shownMano;
+    this.shownPie = other.shownPie;
   }
 
   public RoundState copy() {
@@ -189,6 +207,13 @@ public final class RoundState {
     return this.trucoLevel;
   }
 
+  /** Las tres cartas repartidas a ese rol, en orden canónico. */
+  public int[] cardsOf(final int role) {
+
+    final int base = role == 0 ? 0 : 3;
+    return new int[] {this.orig[base], this.orig[base + 1], this.orig[base + 2]};
+  }
+
   public int envidoScoreOf(final int role) {
 
     final int base = role == 0 ? 0 : 3;
@@ -196,21 +221,40 @@ public final class RoundState {
   }
 
   /**
-   * Clave del infoset del jugador al turno: rol + clase de mano (rangos + tanto) + su historia
-   * observable. Dos estados con la misma clave tienen exactamente las mismas acciones legales
-   * (mismo multiset de rangos restantes y mismo estado público de cantos).
+   * Clave del infoset del jugador al turno, en 64 bits: rol + clase de mano + historia observable.
+   * Dos estados con la misma clave tienen las mismas acciones legales (mismo multiset de rangos
+   * restantes y mismo estado público de cantos).
+   *
+   * <p>Mientras el envido importa, la clase incluye el tanto y la historia los palos que repite el
+   * rival. Cuando ya no se puede cantar y nadie declaró tantos, el resto de la round se decide solo
+   * por rangos: se descartan el tanto propio y los palos, y esas situaciones comparten casillero.
+   * Lo que se pierde es la inferencia por cartas bloqueadas.
    */
-  public String infosetKey() {
+  public long infosetKey() {
 
-    if (this.turn == 0) {
-      return "0|" + this.handKeyMano + "|" + this.histMano;
+    final boolean mano = this.turn == 0;
+    final int hand = mano ? this.handKeyMano : this.handKeyPie;
+    if (this.tantoIsIrrelevant()) {
+      return mix(mix(mano ? this.histMano0 : this.histPie0, hand >> 6), mano ? 11 : 12);
     }
-    return "1|" + this.handKeyPie + "|" + this.histPie;
+    return mix(mix(mano ? this.histMano : this.histPie, hand), mano ? 13 : 14);
   }
 
-  public String publicHistory() {
+  private boolean tantoIsIrrelevant() {
 
-    return this.histMano.toString();
+    if (this.tantosRevealed || this.status == ENVIDO_PENDING) {
+      return false;
+    }
+    return this.envidoResolved || this.tricksPlayed > 0 || this.trucoLevel >= 2
+        || (this.status == PLAYING && this.trucoLevel == 1);
+  }
+
+  private static long mix(final long hash, final long token) {
+
+    long z = (hash ^ (token + 1)) * 0xBF58476D1CE4E5B9L + 0x9E3779B97F4A7C15L;
+    z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+    z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+    return z ^ (z >>> 31);
   }
 
   // --- acciones legales ---
@@ -325,11 +369,7 @@ public final class RoundState {
   private void playCard(final int card) {
 
     this.removeFromHand(this.turn, card);
-    // Para el que la juega: solo el rango (abstracción). Para el rival: la carta exacta.
-    final var own = this.turn == 0 ? this.histMano : this.histPie;
-    final var rival = this.turn == 0 ? this.histPie : this.histMano;
-    own.append('p').append(Cards.trucoRank(card)).append(';');
-    rival.append('P').append(card).append(';');
+    this.recordCard(card);
 
     if (this.pendingCard != NONE) {
       this.resolveTrick(card);
@@ -345,6 +385,40 @@ public final class RoundState {
     this.pendingCard = card;
     this.pendingBy = this.turn;
     this.turn = 1 - this.turn;
+  }
+
+  private void recordCard(final int card) {
+
+    final int rank = Cards.trucoRank(card);
+    final int suit = Cards.suit(card);
+    final int ownToken = 200 + rank;
+    final int rivalToken = 300 + rank;
+    if (this.turn == 0) {
+      final int pattern = suitPattern(this.suitsShownMano, this.shownMano, suit);
+      this.suitsShownMano |= suit << (2 * this.shownMano++);
+      this.histMano = mix(this.histMano, ownToken);
+      this.histMano0 = mix(this.histMano0, ownToken);
+      this.histPie = mix(this.histPie, rivalToken + 100L * pattern);
+      this.histPie0 = mix(this.histPie0, rivalToken);
+    } else {
+      final int pattern = suitPattern(this.suitsShownPie, this.shownPie, suit);
+      this.suitsShownPie |= suit << (2 * this.shownPie++);
+      this.histPie = mix(this.histPie, ownToken);
+      this.histPie0 = mix(this.histPie0, ownToken);
+      this.histMano = mix(this.histMano, rivalToken + 100L * pattern);
+      this.histMano0 = mix(this.histMano0, rivalToken);
+    }
+  }
+
+  /** 0 = palo nuevo; i+1 = repite el palo de la i-ésima carta que mostró. */
+  private static int suitPattern(final int shownSuits, final int shown, final int suit) {
+
+    for (int i = 0; i < shown; i++) {
+      if (((shownSuits >> (2 * i)) & 3) == suit) {
+        return i + 1;
+      }
+    }
+    return 0;
   }
 
   private boolean anchoClosesRound() {
@@ -504,9 +578,8 @@ public final class RoundState {
     final int points = hasFalta ? POINTS_TO_WIN - rivalScore : chainPoints;
 
     // Los tantos declarados son públicos: forman parte de la historia observable.
-    final var token = "q" + tantoMano + "_" + tantoPie + ";";
-    this.histMano.append(token);
-    this.histPie.append(token);
+    this.tantosRevealed = true;
+    this.appendBoth(1_000 + tantoMano * 40 + tantoPie);
 
     final int winnerOfGame = this.addGamePoints(winner, points);
     if (winnerOfGame != NONE) {
@@ -595,10 +668,12 @@ public final class RoundState {
     throw new IllegalStateException("La carta " + Cards.name(card) + " no está en la mano");
   }
 
-  private void appendBoth(final char token) {
+  private void appendBoth(final int token) {
 
-    this.histMano.append(token);
-    this.histPie.append(token);
+    this.histMano = mix(this.histMano, token);
+    this.histPie = mix(this.histPie, token);
+    this.histMano0 = mix(this.histMano0, token);
+    this.histPie0 = mix(this.histPie0, token);
   }
 
   private static void copySortedByRank(final int[] cards, final int[] dest, final int base) {
@@ -618,12 +693,12 @@ public final class RoundState {
     System.arraycopy(sorted, 0, dest, base, 3);
   }
 
-  /** Clase de mano para la abstracción: rangos de truco ordenados + tanto de envido. */
-  private static String classKey(final int[] orig, final int base) {
+  /** Clase de mano: rangos de truco ordenados (bits altos) + tanto de envido (6 bits bajos). */
+  private static int classKey(final int[] orig, final int base) {
 
     final int tanto = Cards.envidoScore(orig[base], orig[base + 1], orig[base + 2]);
-    return Cards.trucoRank(orig[base]) + "." + Cards.trucoRank(orig[base + 1]) + "."
-        + Cards.trucoRank(orig[base + 2]) + "t" + tanto;
+    return (Cards.trucoRank(orig[base]) << 14) | (Cards.trucoRank(orig[base + 1]) << 10)
+        | (Cards.trucoRank(orig[base + 2]) << 6) | tanto;
   }
 
 }

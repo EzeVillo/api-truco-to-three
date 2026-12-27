@@ -1,7 +1,5 @@
 package com.villo.truco.solver;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
@@ -18,16 +16,9 @@ final class SubgameSolver {
   /** V[a][b] = prob. de que el mano de la round gane el game arrancando en (a, b). */
   private final double[][] valueTable;
 
-  private final Map<String, Node> nodes = new HashMap<>(1 << 16);
+  private final InfosetTable table;
   private final SplittableRandom rng;
   private final int[] deck = new int[Cards.DECK_SIZE];
-
-  /**
-   * Tope de infosets a materializar: acota la memoria en corridas largas. Alcanzado el tope,
-   * los infosets nuevos se juegan uniforme (sin aprender) pero los ya existentes — los más
-   * visitados y relevantes — se siguen refinando.
-   */
-  private final int maxNodes;
 
   SubgameSolver(final int scoreMano, final int scorePie, final double[][] valueTable,
       final long seed, final int maxNodes) {
@@ -36,64 +27,12 @@ final class SubgameSolver {
     this.scorePie = scorePie;
     this.valueTable = valueTable;
     this.rng = new SplittableRandom(seed);
-    this.maxNodes = maxNodes;
+    // Alcanzado el tope, los infosets nuevos se juegan uniforme (sin aprender) y los existentes se
+    // siguen refinando.
+    this.table = new InfosetTable(maxNodes);
     for (int i = 0; i < Cards.DECK_SIZE; i++) {
       this.deck[i] = i;
     }
-  }
-
-  static final class Node {
-
-    /** Acciones del infoset (códigos de RoundState; caben en byte), para el export. */
-    final byte[] actions;
-    final double[] regret;
-    final double[] strategySum;
-    /** Veces que se acumuló estrategia promedio (para filtrar el export por confiabilidad). */
-    int visits;
-
-    Node(final int[] actions) {
-
-      this.actions = new byte[actions.length];
-      for (int i = 0; i < actions.length; i++) {
-        this.actions[i] = (byte) actions[i];
-      }
-      this.regret = new double[actions.length];
-      this.strategySum = new double[actions.length];
-    }
-
-    void currentStrategy(final double[] out) {
-
-      double positiveSum = 0;
-      for (int i = 0; i < this.regret.length; i++) {
-        out[i] = Math.max(this.regret[i], 0);
-        positiveSum += out[i];
-      }
-      if (positiveSum <= 0) {
-        java.util.Arrays.fill(out, 0, this.regret.length, 1.0 / this.regret.length);
-        return;
-      }
-      for (int i = 0; i < this.regret.length; i++) {
-        out[i] /= positiveSum;
-      }
-    }
-
-    double[] averageStrategy() {
-
-      final var avg = new double[this.strategySum.length];
-      double sum = 0;
-      for (final double s : this.strategySum) {
-        sum += s;
-      }
-      if (sum <= 0) {
-        java.util.Arrays.fill(avg, 1.0 / avg.length);
-        return avg;
-      }
-      for (int i = 0; i < avg.length; i++) {
-        avg[i] = this.strategySum[i] / sum;
-      }
-      return avg;
-    }
-
   }
 
   void run(final int iterations) {
@@ -106,56 +45,46 @@ final class SubgameSolver {
 
   int infosetCount() {
 
-    return this.nodes.size();
+    return this.table.size();
   }
 
   /**
    * Vuelca la política promedio a un TSV comprimido (una línea por infoset con al menos
-   * {@code minVisits} acumulaciones): {@code clave<TAB>visitas<TAB>accion:prob ...}.
-   * Es el "libro" consumible por el bot. Devuelve cuántos infosets exportó.
+   * {@code minVisits} acumulaciones): {@code clave<TAB>visitas<TAB>prob ...}. La clave es
+   * {@link RoundState#infosetKey()} en hexadecimal y las probabilidades siguen el orden de
+   * {@link RoundState#legalActions()}. Devuelve cuántos infosets exportó.
    */
   int exportPolicy(final java.nio.file.Path file, final int minVisits) {
 
-    int exported = 0;
+    final int[] exported = {0};
     try (var out = new java.io.PrintWriter(new java.io.OutputStreamWriter(
         new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(file)),
         java.nio.charset.StandardCharsets.UTF_8))) {
       out.println("# marcador (" + this.scoreMano + "," + this.scorePie
-          + ") | clave: rol|claseMano|historia | visitas | accion:probabilidad");
-      for (final var entry : this.nodes.entrySet()) {
-        final var node = entry.getValue();
-        if (node.visits < minVisits) {
-          continue;
+          + ") | clave (hex de infosetKey) | visitas | probabilidades en orden de legalActions");
+      this.table.forEach((key, visits, average) -> {
+        if (visits < minVisits) {
+          return;
         }
-        final var avg = node.averageStrategy();
-        final var line = new StringBuilder(entry.getKey()).append('\t').append(node.visits)
+        final var line = new StringBuilder(Long.toHexString(key)).append('\t').append(visits)
             .append('\t');
-        for (int i = 0; i < avg.length; i++) {
-          if (i > 0) {
-            line.append(' ');
-          }
-          line.append(RoundState.actionLabel(node.actions[i]))
-              .append(':').append(String.format(java.util.Locale.ROOT, "%.4f", avg[i]));
+        for (int i = 0; i < average.length; i++) {
+          line.append(i > 0 ? " " : "")
+              .append(String.format(java.util.Locale.ROOT, "%.4f", average[i]));
         }
         out.println(line);
-        exported++;
-      }
+        exported[0]++;
+      });
     } catch (final java.io.IOException e) {
       throw new java.io.UncheckedIOException(e);
     }
-    return exported;
-  }
-
-  Node node(final String infosetKey) {
-
-    return this.nodes.get(infosetKey);
+    return exported[0];
   }
 
   /** Estrategia promedio en el infoset del jugador al turno, o {@code null} si nunca se visitó. */
   double[] averageStrategyFor(final RoundState state) {
 
-    final var node = this.nodes.get(state.infosetKey());
-    return node != null ? node.averageStrategy() : null;
+    return this.table.averageStrategy(state.infosetKey());
   }
 
   /** Como {@link #averageStrategyFor} pero con fallback uniforme, para playouts. */
@@ -193,6 +122,23 @@ final class SubgameSolver {
     return new RoundState(manoCards, pieCards, this.scoreMano, this.scorePie);
   }
 
+  private static RoundState dealRound(final SplittableRandom random, final int scoreMano,
+      final int scorePie) {
+
+    final int[] cards = new int[Cards.DECK_SIZE];
+    for (int i = 0; i < cards.length; i++) {
+      cards[i] = i;
+    }
+    for (int i = 0; i < 6; i++) {
+      final int j = i + random.nextInt(cards.length - i);
+      final int tmp = cards[i];
+      cards[i] = cards[j];
+      cards[j] = tmp;
+    }
+    return new RoundState(new int[] {cards[0], cards[1], cards[2]},
+        new int[] {cards[3], cards[4], cards[5]}, scoreMano, scorePie);
+  }
+
   private double utilityForMano(final RoundState state) {
 
     final int gameWinner = state.gameWinner();
@@ -216,50 +162,44 @@ final class SubgameSolver {
     final int[] actions = state.legalActions();
     final var strategy = new double[actions.length];
 
+    final int n = actions.length;
     if (state.turn() == traverser) {
-      var node = this.nodes.get(state.infosetKey());
-      if (node == null && this.nodes.size() < this.maxNodes) {
-        node = new Node(actions);
-        this.nodes.put(state.infosetKey(), node);
-      }
-      if (node == null) {
+      final long slot = this.table.findOrCreate(state.infosetKey(), n);
+      if (slot < 0) {
         // Tope de memoria alcanzado: evaluar bajo mezcla uniforme sin acumular regrets.
         double expected = 0;
         for (final int action : actions) {
           final var child = state.copy();
           child.apply(action);
-          expected += this.traverse(child, traverser, iteration) / actions.length;
+          expected += this.traverse(child, traverser, iteration) / n;
         }
         return expected;
       }
-      node.currentStrategy(strategy);
-      final var utilities = new double[actions.length];
+      this.table.currentStrategy(slot, strategy);
+      final var utilities = new double[n];
       double expected = 0;
-      for (int a = 0; a < actions.length; a++) {
+      for (int a = 0; a < n; a++) {
         final var child = state.copy();
         child.apply(actions[a]);
         utilities[a] = this.traverse(child, traverser, iteration);
         expected += strategy[a] * utilities[a];
       }
-      for (int a = 0; a < actions.length; a++) {
-        node.regret[a] += utilities[a] - expected;
+      for (int a = 0; a < n; a++) {
+        this.table.addRegret(slot, a, utilities[a] - expected);
       }
       return expected;
     }
 
     // Nodo del rival muestreado: no se crea si no existe (ahorro de memoria clave); el nodo
     // aparece cuando su dueño sea el traverser y acumula estrategia promedio desde entonces.
-    final var node = this.nodes.get(state.infosetKey());
-    if (node == null) {
-      java.util.Arrays.fill(strategy, 1.0 / strategy.length);
+    final long slot = this.table.find(state.infosetKey());
+    if (slot < 0) {
+      java.util.Arrays.fill(strategy, 1.0 / n);
     } else {
-      node.currentStrategy(strategy);
+      this.table.currentStrategy(slot, strategy);
       // Promediado lineal (LCFR): pondera por la iteración para que las estrategias tardías
       // (ya refinadas) dominen el promedio y la fase uniforme inicial se diluya rápido.
-      for (int a = 0; a < actions.length; a++) {
-        node.strategySum[a] += iteration * strategy[a];
-      }
-      node.visits++;
+      this.table.accumulate(slot, strategy, iteration);
     }
     final var child = state.copy();
     child.apply(actions[this.sample(strategy)]);
@@ -268,7 +208,12 @@ final class SubgameSolver {
 
   private int sample(final double[] strategy) {
 
-    final double roll = this.rng.nextDouble();
+    return sample(strategy, this.rng);
+  }
+
+  private static int sample(final double[] strategy, final SplittableRandom random) {
+
+    final double roll = random.nextDouble();
     double cumulative = 0;
     for (int i = 0; i < strategy.length; i++) {
       cumulative += strategy[i];
@@ -280,14 +225,12 @@ final class SubgameSolver {
   }
 
   /**
-   * Cota INFERIOR de explotabilidad, estilo local best response: un agente codicioso juega
-   * contra la estrategia promedio evaluando cada acción propia con rollouts y eligiendo la
-   * mejor. El resultado de sus trayectorias es el valor de UNA estrategia concreta contra el
-   * promedio — por definición ≤ al best response exacto — así que
-   * ε̂ = max(0, BRmano + BRpie − 1) subestima la explotabilidad real. Si ε̂ es chico, ni este
-   * explotador le saca ventaja al equilibrio aproximado (buena señal, no certificado).
+   * Ventaja de un rival codicioso QUE VE LAS CARTAS OCULTAS: evalúa cada acción con rollouts sobre
+   * el reparto real. NO es una cota de explotabilidad: da alto incluso contra un equilibrio exacto
+   * (en 2-2 tiende a ~0,25 con la solución perfecta). Se conserva solo para poder comparar con las
+   * corridas de 2026-07; para medir convergencia usar {@link #exploitabilityLowerBound}.
    */
-  double exploitabilityLowerBound(final int dealsPerRole, final int rolloutsPerAction) {
+  double clairvoyantAdvantage(final int dealsPerRole, final int rolloutsPerAction) {
 
     final double brMano = this.greedyResponseValue(0, dealsPerRole, rolloutsPerAction);
     final double brPie = this.greedyResponseValue(1, dealsPerRole, rolloutsPerAction);
@@ -340,6 +283,147 @@ final class SubgameSolver {
   }
 
   /**
+   * Cota INFERIOR de explotabilidad (local best response, Lisý y Bowling 2017). El explotador solo
+   * usa lo que vería en la mesa: sus cartas y la historia pública. Mantiene una creencia sobre las
+   * 7.770 manos posibles del rival, la actualiza por Bayes con la estrategia promedio en cada acción
+   * que observa, y elige la acción propia con mejor valor esperado sobre esa creencia. Como es UNA
+   * estrategia legal del juego, lo que gana es ≤ al best response exacto. Puede dar levemente
+   * negativo por ruido de muestreo o porque el explotador es peor que el equilibrio.
+   */
+  double exploitabilityLowerBound(final int dealsPerRole, final int rolloutsPerAction) {
+
+    return this.legalResponseValue(0, dealsPerRole, rolloutsPerAction)
+        + this.legalResponseValue(1, dealsPerRole, rolloutsPerAction) - 1;
+  }
+
+  /** Valor que obtiene el explotador legal en ese rol. La política queda fija: corre en paralelo. */
+  double legalResponseValue(final int brRole, final int deals, final int rollouts) {
+
+    final long base = this.rng.nextLong();
+    return java.util.stream.IntStream.range(0, deals).parallel()
+        .mapToDouble(d -> this.playLegalResponse(brRole, rollouts,
+            new SplittableRandom(base + d * 0x9E3779B97F4A7C15L)))
+        .average().orElse(Double.NaN);
+  }
+
+  private double playLegalResponse(final int brRole, final int rollouts,
+      final SplittableRandom random) {
+
+    final var state = dealRound(random, this.scoreMano, this.scorePie);
+    final var beliefs = this.initialBeliefs(state, brRole);
+    final int rivalTanto = state.envidoScoreOf(1 - brRole);
+
+    while (!state.isTerminal()) {
+      final int[] actions = state.legalActions();
+      final int chosen;
+      if (state.turn() == brRole) {
+        chosen = actions.length == 1 ? actions[0]
+            : this.bestActionAgainst(beliefs, brRole, actions, rollouts, random);
+        for (final var belief : beliefs) {
+          belief.state.apply(chosen);
+        }
+      } else {
+        chosen = actions[sample(this.playStrategyFor(state), random)];
+        beliefs.removeIf(belief -> !this.observe(belief, chosen));
+      }
+      state.apply(chosen);
+      if (chosen == RoundState.ENVIDO_QUIERO) {
+        // Los tantos se cantan: solo sobreviven las manos con el tanto declarado.
+        beliefs.removeIf(belief -> belief.state.envidoScoreOf(1 - brRole) != rivalTanto);
+      }
+    }
+    final double utilityMano = this.utilityForMano(state);
+    return brRole == 0 ? utilityMano : 1 - utilityMano;
+  }
+
+  private static final class Belief {
+
+    final RoundState state;
+    double weight = 1;
+
+    Belief(final RoundState state) {
+
+      this.state = state;
+    }
+
+  }
+
+  /** Todas las manos del rival compatibles con las cartas propias, equiprobables. */
+  private java.util.ArrayList<Belief> initialBeliefs(final RoundState real, final int brRole) {
+
+    final int[] own = real.cardsOf(brRole);
+    final int[] rest = new int[Cards.DECK_SIZE - 3];
+    int n = 0;
+    for (int id = 0; id < Cards.DECK_SIZE; id++) {
+      if (id != own[0] && id != own[1] && id != own[2]) {
+        rest[n++] = id;
+      }
+    }
+    final var beliefs = new java.util.ArrayList<Belief>(7_770);
+    for (int i = 0; i < n; i++) {
+      for (int j = i + 1; j < n; j++) {
+        for (int k = j + 1; k < n; k++) {
+          final int[] rival = {rest[i], rest[j], rest[k]};
+          beliefs.add(new Belief(brRole == 0
+              ? new RoundState(own, rival, this.scoreMano, this.scorePie)
+              : new RoundState(rival, own, this.scoreMano, this.scorePie)));
+        }
+      }
+    }
+    return beliefs;
+  }
+
+  /** Bayes: pesa la mano por la probabilidad de esa acción. Falso si la vuelve imposible. */
+  private boolean observe(final Belief belief, final int action) {
+
+    final int[] actions = belief.state.legalActions();
+    for (int a = 0; a < actions.length; a++) {
+      if (actions[a] == action) {
+        belief.weight *= this.playStrategyFor(belief.state)[a];
+        if (belief.weight <= 0) {
+          return false;
+        }
+        belief.state.apply(action);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private int bestActionAgainst(final java.util.List<Belief> beliefs, final int brRole,
+      final int[] actions, final int rollouts, final SplittableRandom random) {
+
+    final double[] cumulative = new double[beliefs.size()];
+    double sum = 0;
+    for (int i = 0; i < cumulative.length; i++) {
+      sum += beliefs.get(i).weight;
+      cumulative[i] = sum;
+    }
+    final double[] value = new double[actions.length];
+    for (int r = 0; r < rollouts; r++) {
+      final int found = java.util.Arrays.binarySearch(cumulative, random.nextDouble() * sum);
+      final int index = Math.min(found >= 0 ? found + 1 : -found - 1, cumulative.length - 1);
+      final var hidden = beliefs.get(index).state;
+      for (int a = 0; a < actions.length; a++) {
+        final var child = hidden.copy();
+        child.apply(actions[a]);
+        while (!child.isTerminal()) {
+          child.apply(child.legalActions()[sample(this.playStrategyFor(child), random)]);
+        }
+        final double utilityMano = this.utilityForMano(child);
+        value[a] += brRole == 0 ? utilityMano : 1 - utilityMano;
+      }
+    }
+    int best = 0;
+    for (int a = 1; a < actions.length; a++) {
+      if (value[a] > value[best]) {
+        best = a;
+      }
+    }
+    return actions[best];
+  }
+
+  /**
    * Estima el valor del subjuego para el mano jugando ambos la estrategia promedio
    * (playouts Monte Carlo sobre repartos al azar).
    */
@@ -350,14 +434,7 @@ final class SubgameSolver {
       var state = this.dealRound();
       while (!state.isTerminal()) {
         final int[] actions = state.legalActions();
-        final var node = this.nodes.get(state.infosetKey());
-        final int chosen;
-        if (node == null) {
-          chosen = this.rng.nextInt(actions.length);
-        } else {
-          chosen = this.sample(node.averageStrategy());
-        }
-        state.apply(actions[chosen]);
+        state.apply(actions[this.sample(this.playStrategyFor(state))]);
       }
       total += this.utilityForMano(state);
     }

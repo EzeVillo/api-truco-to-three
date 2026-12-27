@@ -52,28 +52,34 @@ solvers de póker), en tres capas:
    solo rounds. Los marcadores decisivos (suma alta) reciben multiplicadores de iteraciones
    (×2/×4/×8) porque sus árboles son chicos y sus valores alimentan a todos los demás.
 
-**Abstracción de manos (casi lossless)**: la clave del infoset no usa las 3 cartas exactas sino
-la **clase de mano** = (rangos de truco ordenados + tanto de envido), ~1.476 clases en vez de
-9.880 manos. En la historia observable de cada jugador, sus *propias* cartas jugadas se
-registran por rango (dos manos de la misma clase evolucionan a la misma clave) y las del
-*rival* por carta exacta (sus palos informan las creencias de envido). Lo único que se pierde
-es la inferencia de qué palos exactos le bloqueás vos al envido rival — despreciable. El efecto
-práctico es densidad de visitas ×5-7 en las decisiones profundas.
+**Qué situaciones comparten casillero**: la clave del infoset no usa las cartas exactas.
 
-**Explotabilidad (cota inferior, estilo local best response)**: tras resolver cada marcador se
-mide cuánto le gana un **agente codicioso** a la estrategia promedio: en cada decisión evalúa
-sus acciones con rollouts contra el promedio y elige la mejor. Como eso es *una* estrategia
-concreta, su ganancia subestima el best response exacto: `explotabilidad ≥ ε̂` con
-`ε̂ = max(0, BRmano + BRpie − 1)`. Si ε̂ es chico, ni ese explotador saca ventaja (buena señal,
-no certificado formal — el best response exacto es infactible: el árbol público con cartas
-exactas tiene ~10⁹ secuencias). La vara complementaria es el **chequeo contra la forma cerrada
-de 2-2** (V=0.7504) que el reporte imprime como delta.
+- **Mano propia**: clase = rangos de truco ordenados + tanto de envido (~1.476 clases en vez de
+  9.880 manos).
+- **Cartas que mostró el rival**: rango + si repite el palo de una carta anterior. El palo en sí no
+  informa nada que el rango no diga, salvo por las cartas que bloqueás vos.
+- **Cuando el envido ya no se puede cantar y nadie declaró tantos**, el resto se decide solo por
+  rangos: se descartan el tanto propio y los palos.
 
-**Memoria**: la tabla crece con las iteraciones. Dos válvulas la acotan: cada subjuego se
-**exporta a disco y se descarta** apenas se resuelve (solo hay uno vivo a la vez), y
-`solver.maxNodesPerState` (default 6M) frena la creación de infosets nuevos al llegar al tope —
-desde ahí las iteraciones siguen refinando los casilleros ya descubiertos (los más visitados,
-que son los relevantes) sin crecer.
+Lo que se pierde es la inferencia por cartas bloqueadas. No hace falta suponer que es despreciable:
+el medidor de explotabilidad juega con las cartas exactas, así que lo que cueste aparece ahí.
+
+**Explotabilidad (local best response, Lisý y Bowling 2017)**: tras resolver cada marcador se mide
+cuánto le gana un explotador a la estrategia promedio. Usa solo lo que vería en la mesa: mantiene una
+creencia sobre las 7.770 manos posibles del rival, la actualiza con cada acción observada y elige la
+jugada con mejor valor esperado. `ε̂ = BRmano + BRpie − 1`. Es *una* estrategia concreta, así que
+`explotabilidad ≥ ε̂`: un ε̂ chico es buena señal, no un certificado. Por muestreo puede dar levemente
+negativo.
+
+> **Corrección del 2026-12-27.** Hasta esa fecha el explotador probaba sus jugadas sobre el reparto
+> real, o sea que **veía las cartas ocultas**. Ese número no mide convergencia: en 2-2 da ~0,25
+> incluso con la solución exacta. Las explotabilidades de las corridas de 2026-07 no son comparables
+> con las actuales. El cálculo viejo quedó como `clairvoyantAdvantage`, solo para contrastar.
+
+**Memoria**: `InfosetTable` guarda cada infoset en unos 60 bytes (clave de 64 bits + `float`), contra
+unos 250 del `HashMap` anterior. Cada subjuego se **exporta y se descarta** al resolverse, y
+`solver.maxNodesPerState` (default 6M) frena la creación de infosets: desde ahí los nuevos se juegan
+uniforme y los existentes se siguen refinando.
 
 ## Arquitectura
 
@@ -83,6 +89,7 @@ que son los relevantes) sin crecer.
 | `RoundState`      | Motor puro de una round: espeja exactamente la máquina de estados de `Match`/`Round` (turnos, checkpoints, envido/truco, ancho de espada, QYMVAM, fold, punto exacto).                                                                                                 |
 | `SubgameSolver`   | MCCFR external sampling sobre "una round que arranca con marcador (a,b)", con promediado lineal (LCFR).                                                                                                                                                                |
 | `GameValueSolver` | Descomposición por marcador estilo *match equity table*: resuelve los 9 estados (0..2, 0..2) de atrás hacia adelante — (2,2) primero — porque toda round suma ≥1 punto (es un DAG). Entrega cada subjuego resuelto al listener para exportar y recién ahí lo descarta. |
+| `InfosetTable` | Tabla compacta de regrets y estrategia acumulada. |
 | `StrategyReports` | Tablas legibles por marcador: apertura del mano y respuestas del pie, por tanto.                                                                                                                                                                                       |
 
 **Equivalencia garantizada por tests** (corren en CI):
@@ -117,7 +124,7 @@ que son los relevantes) sin crecer.
 | Archivo                 | Contenido                                                                                                                                                       |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `marcador-a-b.txt`      | Tablas de estrategia por tanto de ese marcador: apertura del mano y respuestas del pie (a carta y a cada canto). Se escribe **apenas el marcador se resuelve**. |
-| `libro-a-b.tsv.gz`      | La política completa por infoset (`clave → visitas → acción:prob`), consumible por el bot.                                                                      |
+| `libro-a-b.tsv.gz`      | La política completa por infoset: `infosetKey()` en hexadecimal, visitas y probabilidades en el orden de `legalActions()`.                                                                      |
 | `checkpoint.properties` | Valor e iteraciones por marcador (reanudación).                                                                                                                 |
 | `resumen.txt`           | Tabla de valores V(a,b) con lo mejor conocido hasta ahora (reescrito en cada corrida).                                                                          |
 | `corrida.log`           | Historial de todas las corridas (solo se anexa).                                                                                                                |
@@ -151,17 +158,11 @@ El checkpoint es **por marcador** (`V.a-b` + `I.a-b` = con cuántas iteraciones 
 
 **Runbook — corrida completa, un marcador por vez, en orden de dependencia.**
 
-> **Lección de la corrida 2026-07-03**: los lotes en paralelo (`-Dsolver.only=a,b;c,d`)
-> **reparten** `maxNodesPerState` entre los marcadores y matan de hambre a los de árbol grande.
-> (1,2) con 12M nodos quedó en explotabilidad ≥0,71, mientras (2,1) con los mismos 12M cerró en
-> 0,25. Por eso: **cada marcador solo, con todo el tope de nodos (~25M) y todo el heap**. Los
-> lotes conviene reservarlos solo para celdas de árbol chico si hace falta apurar.
-
-Respetá el orden (nivel 4 → 0): cada marcador hereda como terminales los valores
-checkpointeados de sus sucesores, así que estos tienen que estar **bien convergidos** antes.
-Mirá `explotabilidad≥ε̂` en `corrida.log` después de cada uno (apuntá a < 0,30); si un sucesor
-quedó feo, rehacelo antes de bajar de nivel. El `;` va entre comillas solo en los lotes — estos
-comandos no lo tienen, así que se copian tal cual (Git Bash o PowerShell).
+Respetá el orden (nivel 4 → 0): cada marcador hereda como terminales los valores checkpointeados de
+sus sucesores, así que estos tienen que estar bien convergidos antes. Mirá `explotabilidad≥ε̂` en
+`corrida.log` después de cada uno. El tope de nodos es **por marcador**: en un lote en paralelo se
+reparte la memoria. Los comandos de abajo son los de julio; con la tabla compacta, 1-2 llegó a
+ε̂ ≈ 0,035 con 5M de iteraciones, 32M de nodos y 2,3 GB de heap (ver resultados).
 
 ```bash
 # Nivel 4 — la base de todo
@@ -184,10 +185,7 @@ comandos no lo tienen, así que se copian tal cual (Git Bash o PowerShell).
 ./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
 ```
 
-Heap: `10g` es el valor probado con 25M nodos en 16 GB (así corrió el 2-2). Si tu máquina
-aguanta, subilo a 12-14g (más aire de GC); si alguna tira `OutOfMemoryError`, bajá
-`maxNodesPerState` a 20M. El tiempo escala lineal con las iteraciones — calibrá contra lo que
-veas en `corrida.log`.
+Heap: calculá unos 60 bytes por nodo más margen (32M de nodos ocuparon 2 GB).
 
 Qué mejora con más iteraciones y qué no:
 
@@ -199,7 +197,22 @@ Qué mejora con más iteraciones y qué no:
 - **Cómo saber si alcanzó**: la cota `explotabilidad≥ε̂` por marcador (idealmente < 0,05) y el
   delta de V(2,2) contra el exacto 0,7504.
 
-## Resultados de referencia (30k base, con abstracción, 2026-07-03)
+## Marcador 1-2: antes y después (2026-12-27)
+
+Mismo marcador, semilla y valor terminal V(2,2)=0,7504. "Espía" es el cálculo viejo, que ve las
+cartas; ε̂ es el actual. Error de muestreo de ε̂: ~0,02 con 1.000 repartos y ~0,01 con 3.000.
+
+| Versión | Iteraciones | Infosets | Memoria | Entrenamiento | ε̂ | Espía |
+|---------|------------:|---------:|--------:|--------------:|---:|------:|
+| Anterior, tope 4M | 600.000 | 4,0M | 965 MB | 103 s | 0,715 | 0,805 |
+| Actual | 600.000 | 12,4M | 684 MB | 51 s | 0,214 | 0,417 |
+| Actual | 1.500.000 | 20,1M | 1,3 GB | 97 s | 0,102 | — |
+| Actual, tope 32M | 5.000.000 | 32,0M | 2,0 GB | 321 s | 0,035 | — |
+
+La corrida de julio (100M de iteraciones, 25M de infosets, 12 h) daba 0,663 con el cálculo viejo.
+El valor pasó de V(1,2)=0,547 a ≈0,51. En la última fila la tabla llegó al tope.
+
+## Resultados de referencia (30k base, 2026-07-03, versión anterior)
 
 Tabla de valores `V(a,b)` = P(gana el game) de quien es **mano de la round** con marcador
 (mano=a, pie=b). **Preliminares**: a 30k iteraciones base la cota de explotabilidad por
@@ -241,8 +254,8 @@ Hallazgos estructurales (aproximados; mejorar con más iteraciones):
 - **La explotabilidad es cota inferior, no certificado**: el best response exacto es infactible
   con cartas públicas exactas (~10⁹ secuencias públicas). ε̂ chico es evidencia fuerte pero no
   prueba formal; el chequeo exacto solo existe para 2-2 (forma cerrada).
-- **La abstracción de manos es casi lossless, no lossless**: pierde la inferencia de qué palos
-  exactos bloquea la mano propia al envido rival. Si algún día hiciera falta lossless, habría
+- **La abstracción no es lossless**: pierde la inferencia de qué cartas exactas bloquea la mano
+  propia al rival. Si algún día hiciera falta lossless, habría
   que volver a claves exactas y pagar la densidad.
 - Las decisiones profundas de los marcadores tempranos siguen siendo la zona menos convergida;
   para una línea concreta (p. ej. la "encerrona" del pie en (2,1)) puede convenir el análisis
