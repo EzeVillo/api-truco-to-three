@@ -212,6 +212,27 @@ cartas; ε̂ es el actual. Error de muestreo de ε̂: ~0,02 con 1.000 repartos y
 La corrida de julio (100M de iteraciones, 25M de infosets, 12 h) daba 0,663 con el cálculo viejo.
 El valor pasó de V(1,2)=0,547 a ≈0,51. En la última fila la tabla llegó al tope.
 
+## Resultados: los 9 marcadores (2026-12-27)
+
+6M de iteraciones y tope de 40M de infosets por marcador (3M en 2-2), heap de 3 GB, menos de una hora
+en total. `V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b); ε̂ con error ~0,01.
+
+| Marcador | V | ε̂ | | Marcador | V | ε̂ | | Marcador | V | ε̂ |
+|---|---:|---:|---|---|---:|---:|---|---|---:|---:|
+| 0-0 | 0,535 | 0,059 | | 0-1 | 0,501 | 0,013 | | 0-2 | 0,331 | 0,042 |
+| 1-0 | 0,501 | 0,016 | | 1-1 | 0,381 | 0,012 | | 1-2 | 0,516 | 0,042 |
+| 2-0 | 0,311 | **0,171** | | 2-1 | 0,497 | 0,018 | | 2-2 | 0,750 | 0,000 |
+
+**2-0 todavía no convergió**, y de su valor dependen 0-1 y 0-0: esos dos hay que rehacerlos cuando
+2-0 mejore. ε̂ es una cota inferior y supone correctos los valores de los marcadores siguientes.
+
+- **Ir 2-0 arriba depende de quién es mano.** El que tiene 2 gana ~31 % si es mano y ~67 % si es
+  pie. Corrige la lectura de julio de que ir ganando perjudica siempre.
+- **En 1-1 conviene ser pie** (~62 %); en 2-2, mano (75 %).
+- **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~40 %
+  de las veces cuando puede matar la carta y ~58 % cuando no: regala 1 punto pero pasa a ser mano
+  0-1, que vale 0,501, contra 0,465 que vale ser pie en 0-0.
+
 ## Resultados de referencia (30k base, 2026-07-03, versión anterior)
 
 Tabla de valores `V(a,b)` = P(gana el game) de quien es **mano de la round** con marcador
@@ -232,7 +253,7 @@ puede matar la primera carta del mano canta truco ~45% — consistente con la he
 
 Hallazgos estructurales (aproximados; mejorar con más iteraciones):
 
-- **Ir ganando envenena**: V(1,0) y V(2,0) < 0.5. Quien está en 2 no puede aceptar ningún canto
+- **Ir ganando envenena** (*corregido arriba: depende de quién es mano*): V(1,0) y V(2,0) < 0.5. Quien está en 2 no puede aceptar ningún canto
   que gane (se pasaría de 3), así que el rival lo "quema" cantando barato cada round (+1 por
   no-quiero) y el marcador converge forzado hacia 2-2. La ventaja material se convierte en
   desventaja estratégica.
