@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.villo.truco.auth.domain.ports.UserQueryRepository;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
 import com.villo.truco.domain.model.match.events.MatchFinishedEvent;
 import com.villo.truco.domain.model.match.events.MatchForfeitedEvent;
@@ -49,15 +49,15 @@ class MatchHistoryTrackingServiceTest {
     assertThat(oneEntry.opponentId()).isEqualTo(playerTwo);
     assertThat(oneEntry.outcome()).isEqualTo(MatchOutcome.WON);
     assertThat(oneEntry.endReason()).isEqualTo(MatchEndReason.FINISHED);
-    assertThat(oneEntry.ownGamesWon()).isEqualTo(3);
-    assertThat(oneEntry.opponentGamesWon()).isEqualTo(1);
+    assertThat(oneEntry.ownSetsWon()).isEqualTo(3);
+    assertThat(oneEntry.opponentSetsWon()).isEqualTo(1);
 
     final var twoEntry = this.repository.findByPlayerId(playerTwo).orElseThrow().getEntries()
         .getFirst();
     assertThat(twoEntry.opponentId()).isEqualTo(playerOne);
     assertThat(twoEntry.outcome()).isEqualTo(MatchOutcome.LOST);
-    assertThat(twoEntry.ownGamesWon()).isEqualTo(1);
-    assertThat(twoEntry.opponentGamesWon()).isEqualTo(3);
+    assertThat(twoEntry.ownSetsWon()).isEqualTo(1);
+    assertThat(twoEntry.opponentSetsWon()).isEqualTo(3);
   }
 
   @Test
@@ -130,7 +130,7 @@ class MatchHistoryTrackingServiceTest {
     final var playerTwo = PlayerId.generate();
     registerPlayers(playerOne, playerTwo);
 
-    this.service.handle(new GameStartedEvent(MatchId.generate(), playerOne, playerTwo, 1));
+    this.service.handle(new SetStartedEvent(MatchId.generate(), playerOne, playerTwo, 1));
 
     assertThat(this.repository.findByPlayerId(playerOne)).isEmpty();
   }

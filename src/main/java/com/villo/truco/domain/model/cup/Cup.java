@@ -31,7 +31,7 @@ import com.villo.truco.domain.model.cup.valueobjects.BoutStatus;
 import com.villo.truco.domain.model.cup.valueobjects.CupId;
 import com.villo.truco.domain.model.cup.valueobjects.CupStatus;
 import com.villo.truco.domain.shared.AggregateBase;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.JoinCode;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
@@ -55,7 +55,7 @@ public final class Cup extends AggregateBase<CupId> {
   private final List<Bout> bouts;
   private final Set<PlayerId> forfeitedPlayers;
   private final int numberOfPlayers;
-  private final GamesToPlay gamesToPlay;
+  private final SetsToPlay setsToPlay;
   private final Visibility visibility;
   private final JoinCode joinCode;
   private CupStatus status;
@@ -64,7 +64,7 @@ public final class Cup extends AggregateBase<CupId> {
 
   private Cup(final CupId id, final List<PlayerId> participants, final List<Bout> bouts,
       final Set<PlayerId> forfeitedPlayers, final int numberOfPlayers,
-      final GamesToPlay gamesToPlay, final Visibility visibility, final JoinCode joinCode,
+      final SetsToPlay setsToPlay, final Visibility visibility, final JoinCode joinCode,
       final CupStatus status, final PlayerId champion) {
 
     super(id);
@@ -72,7 +72,7 @@ public final class Cup extends AggregateBase<CupId> {
     this.bouts = bouts;
     this.forfeitedPlayers = forfeitedPlayers;
     this.numberOfPlayers = numberOfPlayers;
-    this.gamesToPlay = gamesToPlay;
+    this.setsToPlay = setsToPlay;
     this.visibility = visibility;
     this.joinCode = joinCode;
     this.status = status;
@@ -80,10 +80,10 @@ public final class Cup extends AggregateBase<CupId> {
   }
 
   public static Cup create(final PlayerId creatorId, final int numberOfPlayers,
-      final GamesToPlay gamesToPlay, final Visibility visibility) {
+      final SetsToPlay setsToPlay, final Visibility visibility) {
 
     Objects.requireNonNull(creatorId, "Creator cannot be null");
-    Objects.requireNonNull(gamesToPlay, "GamesToPlay cannot be null");
+    Objects.requireNonNull(setsToPlay, "SetsToPlay cannot be null");
     Objects.requireNonNull(visibility, "Visibility cannot be null");
 
     if (numberOfPlayers < 4 || numberOfPlayers > 8) {
@@ -94,24 +94,24 @@ public final class Cup extends AggregateBase<CupId> {
     participants.add(creatorId);
 
     final var cup = new Cup(CupId.generate(), participants, new ArrayList<>(), new HashSet<>(),
-        numberOfPlayers, gamesToPlay, visibility, JoinCode.generate(),
+        numberOfPlayers, setsToPlay, visibility, JoinCode.generate(),
         CupStatus.WAITING_FOR_PLAYERS, null);
     cup.addDomainEvent(new CupCreatedEvent(cup.getId(), List.copyOf(participants)));
     if (visibility == Visibility.PUBLIC) {
       cup.addDomainEvent(new PublicCupLobbyOpenedEvent(cup.getId(), creatorId));
     }
     LOGGER.info(
-        "Cup created: cupId={}, creator={}, visibility={}, numberOfPlayers={}, " + "gamesToPlay={}",
-        cup.getId(), creatorId, visibility, numberOfPlayers, gamesToPlay);
+        "Cup created: cupId={}, creator={}, visibility={}, numberOfPlayers={}, " + "setsToPlay={}",
+        cup.getId(), creatorId, visibility, numberOfPlayers, setsToPlay);
     return cup;
   }
 
   static Cup reconstruct(final CupId id, final List<PlayerId> participants, final List<Bout> bouts,
       final Set<PlayerId> forfeitedPlayers, final int numberOfPlayers,
-      final GamesToPlay gamesToPlay, final Visibility visibility, final JoinCode joinCode,
+      final SetsToPlay setsToPlay, final Visibility visibility, final JoinCode joinCode,
       final CupStatus status, final PlayerId champion, final Instant lastActivityAt) {
 
-    final var cup = new Cup(id, participants, bouts, forfeitedPlayers, numberOfPlayers, gamesToPlay,
+    final var cup = new Cup(id, participants, bouts, forfeitedPlayers, numberOfPlayers, setsToPlay,
         visibility, joinCode, status, champion);
     cup.lastActivityAt = lastActivityAt;
     return cup;
@@ -518,9 +518,9 @@ public final class Cup extends AggregateBase<CupId> {
     return this.joinCode;
   }
 
-  public GamesToPlay getGamesToPlay() {
+  public SetsToPlay getSetsToPlay() {
 
-    return this.gamesToPlay;
+    return this.setsToPlay;
   }
 
   public Visibility getVisibility() {

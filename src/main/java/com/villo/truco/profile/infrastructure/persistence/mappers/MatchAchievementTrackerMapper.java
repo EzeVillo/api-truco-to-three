@@ -36,7 +36,7 @@ public class MatchAchievementTrackerMapper {
     final var state = entity.getState();
     final var snapshot = new MatchAchievementTrackerSnapshot(new MatchId(entity.getMatchId()),
         new PlayerId(entity.getPlayerOneId()), new PlayerId(entity.getPlayerTwoId()),
-        state.currentGameNumber(), parsePlayerSeat(state.manoSeat()),
+        state.currentSetNumber(), parsePlayerSeat(state.manoSeat()),
         state.previousScorePlayerOne(), state.previousScorePlayerTwo(), state.scorePlayerOne(),
         state.scorePlayerTwo(), state.playedHandsInRound(), state.cardsPlayedInRound(),
         state.roundHadCalls(),
@@ -59,7 +59,7 @@ public class MatchAchievementTrackerMapper {
   private MatchAchievementTrackerStateData toStateData(
       final MatchAchievementTrackerSnapshot snapshot) {
 
-    return new MatchAchievementTrackerStateData(snapshot.currentGameNumber(),
+    return new MatchAchievementTrackerStateData(snapshot.currentSetNumber(),
         snapshot.manoSeat() != null ? snapshot.manoSeat().name() : null,
         snapshot.previousScorePlayerOne(), snapshot.previousScorePlayerTwo(),
         snapshot.scorePlayerOne(), snapshot.scorePlayerTwo(), snapshot.playedHandsInRound(),

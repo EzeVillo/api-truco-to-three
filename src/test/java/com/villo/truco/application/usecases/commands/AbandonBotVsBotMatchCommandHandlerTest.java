@@ -16,7 +16,7 @@ import com.villo.truco.domain.ports.MatchEventNotifier;
 import com.villo.truco.domain.ports.MatchLockingRepository;
 import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.testutil.InMemoryBotVsBotMatchRegistry;
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ class AbandonBotVsBotMatchCommandHandlerTest {
     this.botOne = PlayerId.generate();
     this.botTwo = PlayerId.generate();
     this.match = Match.createReady(this.botOne, this.botTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), false));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), false));
     this.match.startMatch(this.botOne);
     this.match.startMatch(this.botTwo);
     this.match.clearDomainEvents();

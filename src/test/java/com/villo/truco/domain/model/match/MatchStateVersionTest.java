@@ -3,7 +3,7 @@ package com.villo.truco.domain.model.match;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +16,7 @@ class MatchStateVersionTest {
   void stateVersionStartsAtZero() {
 
     final var match = Match.create(PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PRIVATE);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PRIVATE);
 
     assertThat(match.getStateVersion()).isZero();
   }
@@ -28,7 +28,7 @@ class MatchStateVersionTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
     assertThat(match.getStateVersion()).isZero();
 
@@ -52,7 +52,7 @@ class MatchStateVersionTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
     match.startMatch(playerOne);
 
@@ -68,7 +68,7 @@ class MatchStateVersionTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var original = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     original.startMatch(playerOne);
     original.startMatch(playerTwo);
 
@@ -85,7 +85,7 @@ class MatchStateVersionTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
     match.startMatch(playerOne);
     final var v1 = match.getStateVersion();
@@ -102,7 +102,7 @@ class MatchStateVersionTest {
   void publicLobbyEventDoesNotIncrementStateVersion() {
 
     final var playerOne = PlayerId.generate();
-    final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+    final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
         Visibility.PUBLIC);
 
     assertThat(match.getStateVersion()).isZero();

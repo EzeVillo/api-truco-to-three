@@ -68,7 +68,7 @@ class TimeoutReconciliationIT {
     jdbcTemplate.update(
         "INSERT INTO rematch_sessions (id, origin_match_id, player_one_id, player_two_id, "
             + "player_one_choice, player_two_choice, player_one_is_bot, player_two_is_bot, "
-            + "status, games_to_win, expires_at, version, created_at) "
+            + "status, sets_to_win, expires_at, version, created_at) "
             + "VALUES (?, ?, ?, ?, 'UNDECIDED', 'UNDECIDED', false, false, 'OPEN', 3, ?, 0, NOW())",
         expiredSessionId, originMatchId, playerOneId, playerTwoId, pastExpiresAt);
 
@@ -79,7 +79,7 @@ class TimeoutReconciliationIT {
     jdbcTemplate.update(
         "INSERT INTO rematch_sessions (id, origin_match_id, player_one_id, player_two_id, "
             + "player_one_choice, player_two_choice, player_one_is_bot, player_two_is_bot, "
-            + "status, games_to_win, expires_at, version, created_at) "
+            + "status, sets_to_win, expires_at, version, created_at) "
             + "VALUES (?, ?, ?, ?, 'UNDECIDED', 'UNDECIDED', false, false, 'OPEN', 3, ?, 0, NOW())",
         futureSessionId, futureOriginMatchId, futurePlayerOneId, futurePlayerTwoId,
         futureExpiresAt);

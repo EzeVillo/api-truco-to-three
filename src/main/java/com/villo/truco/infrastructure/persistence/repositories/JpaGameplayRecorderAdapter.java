@@ -39,7 +39,7 @@ public class JpaGameplayRecorderAdapter implements GameplayRecorderPort {
     final var entity = new MatchActionLogJpaEntity();
     entity.setMatchId(matchId);
     entity.setStateVersion(decision.stateVersion());
-    entity.setGameNumber(decision.gameNumber());
+    entity.setSetNumber(decision.setNumber());
     entity.setRoundNumber(decision.roundNumber());
     entity.setActorSeat(decision.actorSeat().name());
     entity.setActorType(decision.actorType().name());

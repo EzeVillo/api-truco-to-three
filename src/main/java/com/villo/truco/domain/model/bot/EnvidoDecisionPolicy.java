@@ -129,8 +129,8 @@ final class EnvidoDecisionPolicy {
       return BotEnvidoResponse.QUIERO;
     }
 
-    final var rivalWinsGameIfBotLoses = rivalScore + ptsIfRivalWins >= pointsToWin;
-    if (rivalWinsGameIfBotLoses) {
+    final var rivalWinsSetIfBotLoses = rivalScore + ptsIfRivalWins >= pointsToWin;
+    if (rivalWinsSetIfBotLoses) {
       return BotEnvidoResponse.NO_QUIERO;
     }
 

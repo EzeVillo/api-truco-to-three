@@ -7,17 +7,17 @@ import com.villo.truco.domain.shared.valueobjects.PlayerId;
 public final class MatchForfeitedEvent extends MatchDomainEvent {
 
   private final PlayerSeat winnerSeat;
-  private final int gamesWonPlayerOne;
-  private final int gamesWonPlayerTwo;
+  private final int setsWonPlayerOne;
+  private final int setsWonPlayerTwo;
 
   public MatchForfeitedEvent(final MatchId matchId, final PlayerId playerOne,
-      final PlayerId playerTwo, final PlayerSeat winnerSeat, final int gamesWonPlayerOne,
-      final int gamesWonPlayerTwo) {
+      final PlayerId playerTwo, final PlayerSeat winnerSeat, final int setsWonPlayerOne,
+      final int setsWonPlayerTwo) {
 
     super("MATCH_FORFEITED", matchId, playerOne, playerTwo);
     this.winnerSeat = winnerSeat;
-    this.gamesWonPlayerOne = gamesWonPlayerOne;
-    this.gamesWonPlayerTwo = gamesWonPlayerTwo;
+    this.setsWonPlayerOne = setsWonPlayerOne;
+    this.setsWonPlayerTwo = setsWonPlayerTwo;
   }
 
   public PlayerSeat getWinnerSeat() {
@@ -25,14 +25,14 @@ public final class MatchForfeitedEvent extends MatchDomainEvent {
     return this.winnerSeat;
   }
 
-  public int getGamesWonPlayerOne() {
+  public int getSetsWonPlayerOne() {
 
-    return this.gamesWonPlayerOne;
+    return this.setsWonPlayerOne;
   }
 
-  public int getGamesWonPlayerTwo() {
+  public int getSetsWonPlayerTwo() {
 
-    return this.gamesWonPlayerTwo;
+    return this.setsWonPlayerTwo;
   }
 
 }

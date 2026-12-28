@@ -9,7 +9,7 @@ import java.util.List;
 
 final class EnvidoStateMachine {
 
-  private static final int POINTS_TO_WIN_GAME = 3;
+  private static final int POINTS_TO_WIN_SET = 3;
 
   private final List<EnvidoCall> chain = new ArrayList<>();
   private boolean resolved;
@@ -69,7 +69,7 @@ final class EnvidoStateMachine {
 
     if (hasFaltaEnvido) {
       final var rivalScore = winner.equals(playerOne) ? scorePlayerTwo : scorePlayerOne;
-      return POINTS_TO_WIN_GAME - rivalScore;
+      return POINTS_TO_WIN_SET - rivalScore;
     }
 
     return this.chain.stream().mapToInt(EnvidoCall::points).sum();

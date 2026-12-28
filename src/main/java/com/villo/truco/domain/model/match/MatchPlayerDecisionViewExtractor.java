@@ -38,14 +38,14 @@ final class MatchPlayerDecisionViewExtractor {
     final var rivalId = isPlayerOne ? match.getPlayerTwo() : match.getPlayerOne();
     final var rivalCardsInHand = match.getCardsOf(rivalId).size();
 
-    final var gameContext = new MatchPlayerDecisionView.GameContext(
+    final var playContext = new MatchPlayerDecisionView.PlayContext(
         myCardsRaw.stream().map(MatchPlayerDecisionViewExtractor::toCardView).toList(), myScore,
         rivalScore, rivalCardRaw != null ? toCardView(rivalCardRaw) : null,
         myOriginalCardsRaw.isEmpty() ? 0 : CardEvaluationService.envidoScore(myOriginalCardsRaw),
         match.getPlayedHands().size(), isMano, hasAction(availableActions, ActionType.PLAY_CARD),
         hasAction(availableActions, ActionType.FOLD),
-        foldWouldGiveGameToBot(match, rivalScore, availableActions),
-        ScoringPolicy.pointsToWinGame(), rivalCardsInHand);
+        foldWouldGiveSetToBot(match, rivalScore, availableActions),
+        ScoringPolicy.pointsToWinSet(), rivalCardsInHand);
 
     final var trucoContext = new MatchPlayerDecisionView.TrucoContext(
         toSingleAvailableTrucoCall(availableActions),
@@ -55,20 +55,20 @@ final class MatchPlayerDecisionViewExtractor {
             .toList(), match.getCurrentTrucoCall());
 
     final var currentEnvidoChain = match.getEnvidoChain().stream()
-        .map(call -> toEnvidoOption(call, myScore, rivalScore, ScoringPolicy.pointsToWinGame()))
+        .map(call -> toEnvidoOption(call, myScore, rivalScore, ScoringPolicy.pointsToWinSet()))
         .toList();
 
     final var envidoContext = new MatchPlayerDecisionView.EnvidoContext(
         availableActions.stream().filter(a -> a.type() == ActionType.CALL_ENVIDO)
             .flatMap(a -> a.getParameter().stream()).map(value -> tryParse(value, EnvidoCall.class))
             .filter(Objects::nonNull).distinct()
-            .map(call -> toEnvidoOption(call, myScore, rivalScore, ScoringPolicy.pointsToWinGame()))
+            .map(call -> toEnvidoOption(call, myScore, rivalScore, ScoringPolicy.pointsToWinSet()))
             .toList(), availableActions.stream().filter(a -> a.type() == ActionType.RESPOND_ENVIDO)
         .flatMap(a -> a.getParameter().stream()).map(value -> tryParse(value, EnvidoResponse.class))
         .filter(Objects::nonNull).distinct().toList(), currentEnvidoChain,
         toPendingEnvidoOutcome(currentEnvidoChain));
 
-    return new MatchPlayerDecisionView(gameContext, trucoContext, envidoContext);
+    return new MatchPlayerDecisionView(playContext, trucoContext, envidoContext);
   }
 
   private static MatchPlayerDecisionView.CardView toCardView(final Card card) {
@@ -144,7 +144,7 @@ final class MatchPlayerDecisionViewExtractor {
     return availableActions.stream().anyMatch(action -> action.type() == type);
   }
 
-  private static boolean foldWouldGiveGameToBot(final Match match, final int rivalScore,
+  private static boolean foldWouldGiveSetToBot(final Match match, final int rivalScore,
       final List<AvailableAction> availableActions) {
 
     if (!hasAction(availableActions, ActionType.FOLD)) {
@@ -152,7 +152,7 @@ final class MatchPlayerDecisionViewExtractor {
     }
 
     return rivalScore + match.getCurrentRound().getTrucoPointsAtStake()
-        > ScoringPolicy.pointsToWinGame();
+        > ScoringPolicy.pointsToWinSet();
   }
 
   private static <E extends Enum<E>> E tryParse(final String value, final Class<E> enumClass) {

@@ -16,7 +16,7 @@ public final class CupSnapshotExtractor {
 
     return new CupSnapshot(cup.getId(), List.copyOf(cup.getParticipants()), bouts,
         new HashSet<>(cup.getForfeitedPlayersInternal()), cup.getNumberOfPlayers(),
-        cup.getGamesToPlay(), cup.getVisibility(), cup.getJoinCode(), cup.getStatus(),
+        cup.getSetsToPlay(), cup.getVisibility(), cup.getJoinCode(), cup.getStatus(),
         cup.getChampion(), cup.getLastActivityAt());
   }
 

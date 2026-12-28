@@ -2,7 +2,7 @@ package com.villo.truco.testutil;
 
 import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.Optional;
 
@@ -27,7 +27,7 @@ public final class NoOpQuickMatchQueuePort implements QuickMatchQueuePort {
 
   @Override
   public Optional<QuickMatchTicket> tryMatchOpponent(final PlayerId enqueuingPlayer,
-      final GamesToPlay gamesToPlay) {
+      final SetsToPlay setsToPlay) {
 
     return Optional.empty();
   }

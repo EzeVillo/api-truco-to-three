@@ -4,7 +4,7 @@ url: "{{URL_BASE_TRUCO_HTTP}}/matches/quick"
 method: POST
 body:
   type: json
-  content: "{\r\n  \"gamesToPlay\": 1\r\n}"
+  content: "{\r\n  \"setsToPlay\": 1\r\n}"
 scripts:
   - type: afterResponse
     code: "const response = pm.response.json();\r

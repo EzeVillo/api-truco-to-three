@@ -15,7 +15,7 @@ import com.villo.truco.domain.model.cup.exceptions.PlayerAlreadyInCupException;
 import com.villo.truco.domain.model.cup.exceptions.PlayerNotInCupException;
 import com.villo.truco.domain.model.cup.valueobjects.BoutStatus;
 import com.villo.truco.domain.model.cup.valueobjects.CupStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -30,7 +30,7 @@ class CupTest {
 
   private static Cup createStartedCup(final PlayerId... players) {
 
-    final var cup = Cup.create(players[0], players.length, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(players[0], players.length, SetsToPlay.of(3), Visibility.PRIVATE);
     for (int i = 1; i < players.length; i++) {
       cup.join(players[i]);
     }
@@ -57,7 +57,7 @@ class CupTest {
   void createInitialState() {
 
     final var creator = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PRIVATE);
 
     assertThat(cup.getStatus()).isEqualTo(CupStatus.WAITING_FOR_PLAYERS);
     assertThat(cup.getJoinCode()).isNotNull();
@@ -69,7 +69,7 @@ class CupTest {
   @DisplayName("create: lanza InvalidCupPlayersException si numberOfPlayers < 4")
   void createRejectsFewerThan4Players() {
 
-    assertThatThrownBy(() -> Cup.create(PlayerId.generate(), 3, GamesToPlay.of(1),
+    assertThatThrownBy(() -> Cup.create(PlayerId.generate(), 3, SetsToPlay.of(1),
         Visibility.PRIVATE)).isInstanceOf(InvalidCupPlayersException.class);
   }
 
@@ -77,7 +77,7 @@ class CupTest {
   @DisplayName("create: lanza InvalidCupPlayersException si numberOfPlayers > 8")
   void createRejectsMoreThan8Players() {
 
-    assertThatThrownBy(() -> Cup.create(PlayerId.generate(), 9, GamesToPlay.of(1),
+    assertThatThrownBy(() -> Cup.create(PlayerId.generate(), 9, SetsToPlay.of(1),
         Visibility.PRIVATE)).isInstanceOf(InvalidCupPlayersException.class);
   }
 
@@ -85,7 +85,7 @@ class CupTest {
   @DisplayName("join: transiciona a WAITING_FOR_START cuando se llena")
   void joinTransitionsToWaitingForStartWhenFull() {
 
-    final var cup = Cup.create(PlayerId.generate(), 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(PlayerId.generate(), 4, SetsToPlay.of(1), Visibility.PRIVATE);
     cup.join(PlayerId.generate());
     cup.join(PlayerId.generate());
     cup.join(PlayerId.generate());
@@ -97,7 +97,7 @@ class CupTest {
   @DisplayName("join: lanza CupNotWaitingException cuando la copa ya está llena (estado WAITING_FOR_START)")
   void joinRejectsWhenFull() {
 
-    final var cup = Cup.create(PlayerId.generate(), 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(PlayerId.generate(), 4, SetsToPlay.of(1), Visibility.PRIVATE);
     cup.join(PlayerId.generate());
     cup.join(PlayerId.generate());
     cup.join(PlayerId.generate());
@@ -111,7 +111,7 @@ class CupTest {
   void joinRejectsDuplicatePlayer() {
 
     final var creator = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(1), Visibility.PRIVATE);
 
     assertThatThrownBy(() -> cup.join(creator)).isInstanceOf(PlayerAlreadyInCupException.class);
   }
@@ -121,7 +121,7 @@ class CupTest {
   void leaveCreatorCancelsCup() {
 
     final var creator = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(1), Visibility.PRIVATE);
     cup.join(PlayerId.generate());
 
     cup.leave(creator);
@@ -135,7 +135,7 @@ class CupTest {
   void leaveFromWaitingForStartTransitionsBack() {
 
     final var players = generatePlayers(4);
-    final var cup = Cup.create(players[0], 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(players[0], 4, SetsToPlay.of(1), Visibility.PRIVATE);
     for (int i = 1; i < 4; i++) {
       cup.join(players[i]);
     }
@@ -151,7 +151,7 @@ class CupTest {
   void startRejectsNonCreator() {
 
     final var players = generatePlayers(4);
-    final var cup = Cup.create(players[0], 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(players[0], 4, SetsToPlay.of(1), Visibility.PRIVATE);
     for (int i = 1; i < 4; i++) {
       cup.join(players[i]);
     }
@@ -165,7 +165,7 @@ class CupTest {
   void startRejectsWhenNotReady() {
 
     final var creator = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(1), Visibility.PRIVATE);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(1), Visibility.PRIVATE);
 
     assertThatThrownBy(() -> cup.start(creator)).isInstanceOf(CupNotReadyException.class);
   }
@@ -175,7 +175,7 @@ class CupTest {
   void startReturnsPendingBoutPairings() {
 
     final var players = generatePlayers(4);
-    final var cup = Cup.create(players[0], players.length, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(players[0], players.length, SetsToPlay.of(3), Visibility.PRIVATE);
     for (int i = 1; i < players.length; i++) {
       cup.join(players[i]);
     }

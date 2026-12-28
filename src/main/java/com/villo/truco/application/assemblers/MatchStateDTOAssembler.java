@@ -51,8 +51,8 @@ public final class MatchStateDTOAssembler {
         match.getPlayerTwo() != null ? actorNames.get(match.getPlayerTwo()) : null;
 
     return new MatchStateDTO(match.getId().value().toString(), match.getStatus().name(), viewerSeat,
-        playerOneUsername, playerTwoUsername, match.getGamesToPlay(), match.getScorePlayerOne(),
-        match.getScorePlayerTwo(), match.getGamesWonPlayerOne(), match.getGamesWonPlayerTwo(),
+        playerOneUsername, playerTwoUsername, match.getSetsToPlay(), match.getScorePlayerOne(),
+        match.getScorePlayerTwo(), match.getSetsWonPlayerOne(), match.getSetsWonPlayerTwo(),
         matchWinner, lobbyState, roundState, spectatorCount, match.getStateVersion());
   }
 

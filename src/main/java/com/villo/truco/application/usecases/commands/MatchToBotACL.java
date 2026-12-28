@@ -6,7 +6,7 @@ import com.villo.truco.domain.model.bot.valueobjects.BotEnvidoLevel;
 import com.villo.truco.domain.model.bot.valueobjects.BotEnvidoResponse;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.EnvidoContext;
-import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.GameContext;
+import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.PlayContext;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.TrucoContext;
 import com.villo.truco.domain.model.bot.valueobjects.BotTrucoCall;
 import com.villo.truco.domain.model.bot.valueobjects.BotTrucoResponse;
@@ -27,15 +27,15 @@ final class MatchToBotACL {
 
   static BotMatchView translate(final MatchPlayerDecisionView view) {
 
-    final var game = view.game();
+    final var play = view.play();
     final var truco = view.truco();
     final var envido = view.envido();
 
-    final var gameCtx = new GameContext(game.myCards().stream().map(MatchToBotACL::toBot).toList(),
-        game.myScore(), game.rivalScore(),
-        game.rivalCardPlayed() != null ? toBot(game.rivalCardPlayed()) : null, game.envidoScore(),
-        game.handsPlayedCount(), game.isMano(), game.canPlayCard(), game.canFold(),
-        game.foldWouldGiveGameToBot(), game.pointsToWin(), game.rivalCardsInHand());
+    final var playCtx = new PlayContext(play.myCards().stream().map(MatchToBotACL::toBot).toList(),
+        play.myScore(), play.rivalScore(),
+        play.rivalCardPlayed() != null ? toBot(play.rivalCardPlayed()) : null, play.envidoScore(),
+        play.handsPlayedCount(), play.isMano(), play.canPlayCard(), play.canFold(),
+        play.foldWouldGiveSetToBot(), play.pointsToWin(), play.rivalCardsInHand());
 
     final var trucoCtx = new TrucoContext(
         truco.availableCall() != null ? toBot(truco.availableCall()) : null,
@@ -48,7 +48,7 @@ final class MatchToBotACL {
         envido.currentChain().stream().map(option -> toBot(option, List.of())).toList(),
         envido.pendingOutcome() != null ? toBot(envido.pendingOutcome()) : null);
 
-    return new BotMatchView(gameCtx, trucoCtx, envidoCtx);
+    return new BotMatchView(playCtx, trucoCtx, envidoCtx);
   }
 
   static Card toCard(final BotCard botCard) {

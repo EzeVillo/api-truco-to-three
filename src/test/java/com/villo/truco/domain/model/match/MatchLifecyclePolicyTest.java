@@ -8,30 +8,30 @@ import org.junit.jupiter.api.Test;
 class MatchLifecyclePolicyTest {
 
   @Test
-  void shouldStartFirstGameWithPlayerOneAsMano() {
+  void shouldStartFirstSetWithPlayerOneAsMano() {
 
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
 
-    final var state = MatchLifecyclePolicy.startNextGame(0, playerOne, playerTwo);
+    final var state = MatchLifecyclePolicy.startNextSet(0, playerOne, playerTwo);
 
-    assertThat(state.gameNumber()).isEqualTo(1);
+    assertThat(state.setNumber()).isEqualTo(1);
     assertThat(state.scorePlayerOne()).isZero();
     assertThat(state.scorePlayerTwo()).isZero();
     assertThat(state.roundNumber()).isZero();
-    assertThat(state.firstManoOfGame()).isEqualTo(playerOne);
+    assertThat(state.firstManoOfSet()).isEqualTo(playerOne);
   }
 
   @Test
-  void shouldStartSecondGameWithPlayerTwoAsMano() {
+  void shouldStartSecondSetWithPlayerTwoAsMano() {
 
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
 
-    final var state = MatchLifecyclePolicy.startNextGame(1, playerOne, playerTwo);
+    final var state = MatchLifecyclePolicy.startNextSet(1, playerOne, playerTwo);
 
-    assertThat(state.gameNumber()).isEqualTo(2);
-    assertThat(state.firstManoOfGame()).isEqualTo(playerTwo);
+    assertThat(state.setNumber()).isEqualTo(2);
+    assertThat(state.firstManoOfSet()).isEqualTo(playerTwo);
   }
 
   @Test

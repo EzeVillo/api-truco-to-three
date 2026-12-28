@@ -29,7 +29,7 @@ public final class CreateLeagueCommandHandler implements CreateLeagueUseCase {
     this.playerAvailabilityChecker.ensureAvailable(command.playerId());
 
     final var league = League.create(command.playerId(), command.numberOfPlayers(),
-        command.gamesToPlay(), command.visibility());
+        command.setsToPlay(), command.visibility());
 
     this.leagueRepository.save(league);
     this.leagueEventNotifier.publishDomainEvents(league.getLeagueDomainEvents());

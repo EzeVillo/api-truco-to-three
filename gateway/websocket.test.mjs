@@ -88,7 +88,7 @@ for (const throughGateway of [false, true]) {
       let matchId;
       try {
         const created = await fetch(new URL('/api/matches', backend), {
-          method: 'POST', headers, body: JSON.stringify({ gamesToPlay: 3, visibility: 'PRIVATE' }),
+          method: 'POST', headers, body: JSON.stringify({ setsToPlay: 3, visibility: 'PRIVATE' }),
         });
         assert.equal(created.status, 200);
         matchId = (await created.json()).matchId;

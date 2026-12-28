@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 public record DecisionContext(int scoreActorBefore, int scoreActorAfter, int scoreOppBefore,
-                              int scoreOppAfter, int gamesWonActor, int gamesWonOpp, int tantosActor,
+                              int scoreOppAfter, int setsWonActor, int setsWonOpp, int tantosActor,
                               int tantosOpp, boolean isMano, ActorSeat manoSeat, ActorSeat turnSeat,
                               boolean forced, List<String> availableActions,
                               boolean quieroYMeVoyDisponible, boolean puedeIrseAlMazo,

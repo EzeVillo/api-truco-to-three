@@ -1,7 +1,7 @@
 package com.villo.truco.domain.ports;
 
 import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.Optional;
 
@@ -11,7 +11,7 @@ public interface QuickMatchQueuePort {
 
   Optional<QuickMatchTicket> tryDequeue(PlayerId playerId);
 
-  Optional<QuickMatchTicket> tryMatchOpponent(PlayerId enqueuingPlayer, GamesToPlay gamesToPlay);
+  Optional<QuickMatchTicket> tryMatchOpponent(PlayerId enqueuingPlayer, SetsToPlay setsToPlay);
 
   boolean isPlayerQueued(PlayerId playerId);
 

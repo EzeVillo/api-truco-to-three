@@ -24,7 +24,7 @@ import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.infrastructure.persistence.exceptions.StaleAggregateException;
@@ -322,7 +322,7 @@ class StartMatchCommandHandlerConcurrencyTest {
     playerOne = PlayerId.generate();
     playerTwo = PlayerId.generate();
     match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     store.put(match.getId(), match);
     versions.put(match.getId(), new AtomicLong(0));
   }
@@ -357,8 +357,8 @@ class StartMatchCommandHandlerConcurrencyTest {
   }
 
   @RepeatedTest(50)
-  @DisplayName("GAME_STARTED se emite exactamente una vez")
-  void gameStartedEmittedExactlyOnce() throws InterruptedException {
+  @DisplayName("SET_STARTED se emite exactamente una vez")
+  void setStartedEmittedExactlyOnce() throws InterruptedException {
 
     final var matchId = match.getId().value().toString();
     final var latch = new CountDownLatch(1);
@@ -378,10 +378,10 @@ class StartMatchCommandHandlerConcurrencyTest {
       assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
     }
 
-    final var gameStartedCount = publishedEvents.stream()
-        .filter(e -> "GAME_STARTED".equals(e.getEventType())).count();
+    final var setStartedCount = publishedEvents.stream()
+        .filter(e -> "SET_STARTED".equals(e.getEventType())).count();
 
-    assertThat(gameStartedCount).isEqualTo(1);
+    assertThat(setStartedCount).isEqualTo(1);
   }
 
   @Test

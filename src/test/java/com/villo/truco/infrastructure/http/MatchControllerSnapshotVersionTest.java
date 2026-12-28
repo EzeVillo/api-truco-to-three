@@ -51,7 +51,7 @@ class MatchControllerSnapshotVersionTest {
     final var tokenOne = this.tokenIssuer.issueForUser(playerOne).value();
 
     final var createResponse = this.post("/api/matches",
-        "{\"gamesToPlay\":3,\"visibility\":\"PRIVATE\"}", tokenOne);
+        "{\"setsToPlay\":3,\"visibility\":\"PRIVATE\"}", tokenOne);
     assertThat(createResponse.statusCode()).isEqualTo(200);
     final var created = this.readJson(createResponse.body());
     final var matchId = (String) created.get("matchId");

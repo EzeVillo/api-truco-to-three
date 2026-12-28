@@ -8,7 +8,7 @@ request:
 
       \  \"numberOfPlayers\": 4,\r
 
-      \  \"gamesToPlay\": 3,\r
+      \  \"setsToPlay\": 3,\r
 
       \  \"visibility\": \"PUBLIC\"\r
 

@@ -3,7 +3,7 @@ package com.villo.truco.domain.model.cup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.villo.truco.domain.model.cup.valueobjects.BoutStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -15,7 +15,7 @@ class CupPlayerAvailabilityTest {
 
   private static Cup createStartedCup(final PlayerId... players) {
 
-    final var cup = Cup.create(players[0], players.length, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(players[0], players.length, SetsToPlay.of(3), Visibility.PRIVATE);
     for (int i = 1; i < players.length; i++) {
       cup.join(players[i]);
     }

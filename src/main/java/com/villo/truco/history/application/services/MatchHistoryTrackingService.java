@@ -48,13 +48,13 @@ public final class MatchHistoryTrackingService {
       final var opponentSeat =
           seat == PlayerSeat.PLAYER_ONE ? PlayerSeat.PLAYER_TWO : PlayerSeat.PLAYER_ONE;
       final var matchOutcome = seat == outcome.winnerSeat() ? MatchOutcome.WON : MatchOutcome.LOST;
-      final var ownGamesWon =
-          seat == PlayerSeat.PLAYER_ONE ? outcome.gamesWonPlayerOne() : outcome.gamesWonPlayerTwo();
-      final var opponentGamesWon =
-          seat == PlayerSeat.PLAYER_ONE ? outcome.gamesWonPlayerTwo() : outcome.gamesWonPlayerOne();
+      final var ownSetsWon =
+          seat == PlayerSeat.PLAYER_ONE ? outcome.setsWonPlayerOne() : outcome.setsWonPlayerTwo();
+      final var opponentSetsWon =
+          seat == PlayerSeat.PLAYER_ONE ? outcome.setsWonPlayerTwo() : outcome.setsWonPlayerOne();
 
       final var entry = new MatchHistoryEntry(event.getMatchId(), event.resolvePlayer(opponentSeat),
-          matchOutcome, outcome.endReason(), ownGamesWon, opponentGamesWon, endedAt);
+          matchOutcome, outcome.endReason(), ownSetsWon, opponentSetsWon, endedAt);
 
       final var history = this.playerMatchHistoryRepository.findByPlayerId(playerId)
           .orElseGet(() -> PlayerMatchHistory.create(playerId));
@@ -68,20 +68,20 @@ public final class MatchHistoryTrackingService {
 
     return switch (event) {
       case MatchFinishedEvent e ->
-          new FinalOutcome(MatchEndReason.FINISHED, e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-              e.getGamesWonPlayerTwo());
+          new FinalOutcome(MatchEndReason.FINISHED, e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+              e.getSetsWonPlayerTwo());
       case MatchForfeitedEvent e ->
-          new FinalOutcome(MatchEndReason.FORFEITED, e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-              e.getGamesWonPlayerTwo());
+          new FinalOutcome(MatchEndReason.FORFEITED, e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+              e.getSetsWonPlayerTwo());
       case MatchAbandonedEvent e ->
-          new FinalOutcome(MatchEndReason.ABANDONED, e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-              e.getGamesWonPlayerTwo());
+          new FinalOutcome(MatchEndReason.ABANDONED, e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+              e.getSetsWonPlayerTwo());
       default -> null;
     };
   }
 
   private record FinalOutcome(MatchEndReason endReason, PlayerSeat winnerSeat,
-                              int gamesWonPlayerOne, int gamesWonPlayerTwo) {
+                              int setsWonPlayerOne, int setsWonPlayerTwo) {
 
   }
 

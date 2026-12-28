@@ -53,9 +53,9 @@ public final class EnqueueForQuickMatchCommandHandler implements EnqueueForQuick
 
     this.playerAvailabilityChecker.ensureAvailable(playerId);
 
-    final var opponent = this.queuePort.tryMatchOpponent(playerId, command.gamesToPlay());
+    final var opponent = this.queuePort.tryMatchOpponent(playerId, command.setsToPlay());
     if (opponent.isPresent()) {
-      final var rules = MatchRules.fromGamesToPlay(command.gamesToPlay(), true);
+      final var rules = MatchRules.fromSetsToPlay(command.setsToPlay(), true);
       final var match = Match.quickMatch(opponent.get().playerId(), playerId, rules);
       this.matchRepository.save(match);
       this.matchEventNotifier.publishDomainEvents(match.getMatchDomainEvents());
@@ -64,7 +64,7 @@ public final class EnqueueForQuickMatchCommandHandler implements EnqueueForQuick
           Instant.now());
     }
 
-    final var ticket = new QuickMatchTicket(playerId, command.gamesToPlay(), Instant.now(),
+    final var ticket = new QuickMatchTicket(playerId, command.setsToPlay(), Instant.now(),
         command.webSocketSessionId());
     this.queuePort.enqueue(ticket);
     this.friendAvailabilityChangeNotifier.notifyAvailabilityChanged(playerId,

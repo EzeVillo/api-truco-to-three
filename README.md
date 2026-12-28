@@ -1,9 +1,9 @@
 # Truco a 3 puntos - Backend
 
 Backend de Truco Argentino con DDD estricto, Spring Boot y eventos en tiempo real.
-El dominio implementa la variante de "truco a 3": cada game se gana llegando exactamente a `3`
-puntos; si un jugador se pasa, pierde ese game. Un match se resuelve al mejor de `1`, `3` o `5`
-games.
+El dominio implementa la variante de "truco a 3": cada set se gana llegando exactamente a `3`
+puntos; si un jugador se pasa, pierde ese set. Un match se resuelve al mejor de `1`, `3` o `5`
+sets.
 
 ## Estado del proyecto
 
@@ -28,13 +28,13 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
 
 ## Reglas de dominio principales
 
-- Un game de truco se juega a `3` puntos exactos.
-- Si un jugador supera `3`, ese game lo gana el rival.
-- Un match acepta `gamesToPlay = 1 | 3 | 5`.
+- Un set de truco se juega a `3` puntos exactos.
+- Si un jugador supera `3`, ese set lo gana el rival.
+- Un match acepta `setsToPlay = 1 | 3 | 5`.
 - No te podes ir al mazo siendo mano si no hubo truco ni envido cantado.
 - En el envido no se puede mentir.
 - Si te cantan truco, podes decir `quiero y me voy al mazo`: los puntos del truco los gana el rival,
-  y si al sumarlos se pasa de `3`, pierde ese game.
+  y si al sumarlos se pasa de `3`, pierde ese set.
 - Si no tenes cartas en la mano, no podes decir `quiero y me voy al mazo`.
 - Si la primera mano termina parda, o si se esta jugando la tercera mano y el jugador mano tira el
   ancho de espada, la ronda termina automaticamente y el rival ya no puede cantar truco.
@@ -98,7 +98,7 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
   (`truco.social.friendship.max-friends`, default `10`) y se valida al enviar y al aceptar
   solicitudes (`422 FriendLimitReachedException`).
 - Profile:
-  tracking de logros en tiempo real para usuarios registrados. Los logros se evalúan por game
+  tracking de logros en tiempo real para usuarios registrados. Los logros se evalúan por set
   interno a `3` puntos y no se procesan en partidas contra bots. Al registrarse, se crea
   automaticamente el perfil del jugador (logros vacios, stats en cero). El endpoint publico
   `GET /api/profile/{username}` expone logros desbloqueados y estadisticas agregadas
@@ -125,8 +125,8 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
   el puesto `#1` como meta. Solo usuarios registrados pueden jugarlo (los invitados reciben `401` al
   iniciar un desafio). El jugador arranca con `0` puntos en el fondo del ranking y solo puede
   desafiar al bot inmediatamente superior; alcanzado el `#1` se desbloquea desafiar a cualquier bot.
-  Todos los enfrentamientos son al mejor de `5` games (no ofrecen revancha). La victoria otorga
-  `100 x (games_ganador - games_perdedor)` puntos (3-0 = 300, 3-1 = 200, 3-2 = 100); la derrota no
+  Todos los enfrentamientos son al mejor de `5` sets (no ofrecen revancha). La victoria otorga
+  `100 x (sets_ganador - sets_perdedor)` puntos (3-0 = 300, 3-1 = 200, 3-2 = 100); la derrota no
   descuenta y los puntos nunca son negativos. La posicion en el ranking se deriva de los puntos:
   para
   superar a un bot hay que tener estrictamente mas puntos que el. La distribucion de puntos de los
@@ -145,7 +145,7 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
   `GET /api/bots` y emite `CAMPAIGN_BOT_UNLOCKED`); las partidas casuales no afectan el head-to-head
   de campaña. Desbloquear los `100` otorga `UNLOCK_ALL_CAMPAIGN_BOTS_IN_CASUAL`.
 - Quick Match:
-  emparejamiento automatico por `gamesToPlay`. El jugador entra a una cola efimera en memoria; si
+  emparejamiento automatico por `setsToPlay`. El jugador entra a una cola efimera en memoria; si
   ya hay un oponente esperando con la misma configuracion, se crea una partida `PRIVATE` que arranca
   directamente `IN_PROGRESS` y ambos reciben el `matchId` por su canal `/user/queue/match`. Si no
   hay oponente, el jugador queda en cola indefinidamente hasta cancelar o desconectarse. La
@@ -153,7 +153,7 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
 - Rematch:
   elegir revancha, abandonar sesion, consultar estado. Al confirmar ambos jugadores, el nuevo match
   arranca automaticamente `IN_PROGRESS` (sin necesidad de llamar a `/start`) con asientos invertidos
-  y el mismo `gamesToWin` que la partida original; el `newMatchId` llega en el payload WS
+  y el mismo `setsToWin` que la partida original; el `newMatchId` llega en el payload WS
   `REMATCH_CONFIRMED`.
 - Tiempo real:
   eventos privados por jugador para match, league, cup, chat y social, mas canal de spectate para
@@ -393,7 +393,7 @@ Recursos REST principales:
 - Reconexion a la sala:
   el `GET` de estado (`/api/matches/{id}`, `/api/leagues/{id}`, `/api/cups/{id}`) devuelve, en fase
   de espera, los datos para reconstruir el lobby (`visibility`, `joinCode`, deadline de la sala). En
-  match es un bloque `lobby` anidado, mutuamente excluyente con `roundGame`. Asi, volver a una sala
+  match es un bloque `lobby` anidado, mutuamente excluyente con `roundSet`. Asi, volver a una sala
   tras una desconexion no requiere haber guardado el `joinCode` de la respuesta de creacion.
 - Join unificado:
   tanto `PUBLIC` como `PRIVATE` se comparten y se resuelven por `POST /api/join/{joinCode}`.

@@ -41,7 +41,7 @@ public class PlayerProfileMapper {
     embeddable.setAchievementCode(unlockedAchievement.achievementCode().name());
     embeddable.setUnlockedAt(unlockedAchievement.unlockedAt());
     embeddable.setMatchId(unlockedAchievement.matchId().value());
-    embeddable.setGameNumber(unlockedAchievement.gameNumber());
+    embeddable.setSetNumber(unlockedAchievement.setNumber());
     return embeddable;
   }
 
@@ -52,7 +52,7 @@ public class PlayerProfileMapper {
         AchievementCode.valueOf(unlockedAchievementJpaEmbeddable.getAchievementCode()),
         unlockedAchievementJpaEmbeddable.getUnlockedAt(),
         new MatchId(unlockedAchievementJpaEmbeddable.getMatchId()),
-        unlockedAchievementJpaEmbeddable.getGameNumber());
+        unlockedAchievementJpaEmbeddable.getSetNumber());
   }
 
 }

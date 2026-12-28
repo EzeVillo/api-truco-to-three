@@ -13,13 +13,13 @@ import com.villo.truco.campaign.domain.ports.CampaignEventNotifier;
 import com.villo.truco.campaign.domain.ports.CampaignLadderProvider;
 import com.villo.truco.campaign.domain.ports.CampaignMatchRegistry;
 import com.villo.truco.campaign.domain.ports.CampaignProgressRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import java.util.Objects;
 
 public final class StartCampaignChallengeCommandHandler implements StartCampaignChallengeUseCase {
 
-  private static final GamesToPlay CAMPAIGN_GAMES_TO_PLAY = GamesToPlay.of(5);
+  private static final SetsToPlay CAMPAIGN_SETS_TO_PLAY = SetsToPlay.of(5);
 
   private final CampaignProgressRepository campaignProgressRepository;
   private final CampaignLadderProvider campaignLadderProvider;
@@ -56,7 +56,7 @@ public final class StartCampaignChallengeCommandHandler implements StartCampaign
     progress.ensureCanChallenge(rival, ladder);
 
     final var createBotMatchDTO = this.createBotMatch.handle(
-        new CreateBotMatchCommand(command.playerId(), CAMPAIGN_GAMES_TO_PLAY, rival.playerId()));
+        new CreateBotMatchCommand(command.playerId(), CAMPAIGN_SETS_TO_PLAY, rival.playerId()));
     final var matchId = MatchId.of(createBotMatchDTO.matchId());
 
     progress.startChallenge(rival, matchId, ladder);

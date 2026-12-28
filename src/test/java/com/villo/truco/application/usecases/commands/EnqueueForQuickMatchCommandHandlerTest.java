@@ -19,7 +19,7 @@ import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
 import com.villo.truco.domain.ports.MatchEventNotifier;
 import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.social.application.services.FriendAvailabilityChangeNotifier;
 import java.time.Instant;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("EnqueueForQuickMatchCommandHandler")
 class EnqueueForQuickMatchCommandHandlerTest {
 
-  private static final GamesToPlay THREE = GamesToPlay.of(3);
+  private static final SetsToPlay THREE = SetsToPlay.of(3);
   private QuickMatchQueuePort queuePort;
   private PlayerAvailabilityChecker availabilityChecker;
   private MatchRepository matchRepository;

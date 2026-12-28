@@ -6,7 +6,7 @@ request:
     type: json
     content: "{\r
 
-      \  \"gamesToPlay\": 5,\r
+      \  \"setsToPlay\": 5,\r
 
       \  \"visibility\": \"PUBLIC\"\r
 

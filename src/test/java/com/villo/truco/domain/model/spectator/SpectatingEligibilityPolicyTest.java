@@ -10,7 +10,7 @@ import com.villo.truco.domain.model.spectator.exceptions.AlreadySpectatingExcept
 import com.villo.truco.domain.model.spectator.exceptions.CannotSpectateOwnMatchException;
 import com.villo.truco.domain.model.spectator.exceptions.SpectateBotMatchNotOwnerException;
 import com.villo.truco.domain.model.spectator.exceptions.SpectateNotAllowedException;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.testutil.InMemoryBotVsBotMatchRegistry;
@@ -27,7 +27,7 @@ class SpectatingEligibilityPolicyTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(playerOne);
     match.startMatch(playerTwo);
     return match;
@@ -105,7 +105,7 @@ class SpectatingEligibilityPolicyTest {
   void rejectsMatchNotInProgress() {
 
     final var match = Match.createReady(PlayerId.generate(), PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     final var policy = new SpectatingEligibilityPolicy((matchId, playerId) -> true,
         (m, spectatorId) -> true, NO_BOT_VS_BOT);
 

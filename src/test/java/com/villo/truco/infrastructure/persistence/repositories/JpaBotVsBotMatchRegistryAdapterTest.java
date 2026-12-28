@@ -8,7 +8,7 @@ import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.BotVsBotMatchRegistry;
 import com.villo.truco.domain.ports.MatchRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.infrastructure.persistence.repositories.spring.SpringDataJoinCodeRegistryRepository;
@@ -50,7 +50,7 @@ class JpaBotVsBotMatchRegistryAdapterTest {
     final var botOne = PlayerId.generate();
     final var botTwo = PlayerId.generate();
     final var match = Match.createReady(botOne, botTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), false));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), false));
     match.startMatch(botOne);
     match.startMatch(botTwo);
     this.matchRepository.save(match);

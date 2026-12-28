@@ -11,7 +11,7 @@ import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.List;
 
 public record MatchAchievementTrackerSnapshot(MatchId matchId, PlayerId playerOne,
-                                              PlayerId playerTwo, int currentGameNumber,
+                                              PlayerId playerTwo, int currentSetNumber,
                                               PlayerSeat manoSeat, int previousScorePlayerOne,
                                               int previousScorePlayerTwo, int scorePlayerOne,
                                               int scorePlayerTwo, int playedHandsInRound,

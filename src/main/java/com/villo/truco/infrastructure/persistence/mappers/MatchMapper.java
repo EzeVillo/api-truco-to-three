@@ -41,18 +41,18 @@ public class MatchMapper {
     entity.setJoinCode(snapshot.joinCode().value());
     entity.setVisibility(snapshot.visibility().name());
     entity.setStatus(snapshot.status().name());
-    entity.setGamesToWin(snapshot.rules().gamesToWin());
+    entity.setSetsToWin(snapshot.rules().setsToWin());
     entity.setForfeitsOnInactivity(snapshot.rules().forfeitsOnInactivity());
-    entity.setGamesWonPlayerOne(snapshot.gamesWonPlayerOne());
-    entity.setGamesWonPlayerTwo(snapshot.gamesWonPlayerTwo());
-    entity.setGameNumber(snapshot.gameNumber());
+    entity.setSetsWonPlayerOne(snapshot.setsWonPlayerOne());
+    entity.setSetsWonPlayerTwo(snapshot.setsWonPlayerTwo());
+    entity.setSetNumber(snapshot.setNumber());
     entity.setScorePlayerOne(snapshot.scorePlayerOne());
     entity.setScorePlayerTwo(snapshot.scorePlayerTwo());
     entity.setRoundNumber(snapshot.roundNumber());
     entity.setReadyPlayerOne(snapshot.readyPlayerOne());
     entity.setReadyPlayerTwo(snapshot.readyPlayerTwo());
-    entity.setFirstManoOfGame(
-        snapshot.firstManoOfGame() != null ? snapshot.firstManoOfGame().value() : null);
+    entity.setFirstManoOfSet(
+        snapshot.firstManoOfSet() != null ? snapshot.firstManoOfSet().value() : null);
     entity.setCurrentRound(
         snapshot.currentRound() != null ? toRoundData(snapshot.currentRound()) : null);
     entity.setVersion((int) match.getVersion());
@@ -70,12 +70,12 @@ public class MatchMapper {
         new PlayerId(entity.getPlayerOne()),
         entity.getPlayerTwo() != null ? new PlayerId(entity.getPlayerTwo()) : null,
         JoinCode.of(entity.getJoinCode()),
-        new MatchRules(entity.getGamesToWin(), entity.isForfeitsOnInactivity()),
+        new MatchRules(entity.getSetsToWin(), entity.isForfeitsOnInactivity()),
         Visibility.valueOf(entity.getVisibility()), MatchStatus.valueOf(entity.getStatus()),
-        entity.getGamesWonPlayerOne(), entity.getGamesWonPlayerTwo(), entity.getGameNumber(),
+        entity.getSetsWonPlayerOne(), entity.getSetsWonPlayerTwo(), entity.getSetNumber(),
         entity.getScorePlayerOne(), entity.getScorePlayerTwo(), entity.getRoundNumber(),
         entity.isReadyPlayerOne(), entity.isReadyPlayerTwo(),
-        entity.getFirstManoOfGame() != null ? new PlayerId(entity.getFirstManoOfGame()) : null,
+        entity.getFirstManoOfSet() != null ? new PlayerId(entity.getFirstManoOfSet()) : null,
         roundSnapshot, entity.getLastActivityAt(), entity.getStateVersion());
 
     final var match = MatchRehydrator.rehydrate(snapshot);

@@ -30,37 +30,37 @@ public final class BotDecisionEngine {
     this.cardPolicy = new CardSelectionPolicy(personality, random);
   }
 
-  private static boolean isGuaranteedWinningTrucoCall(final BotMatchView.GameContext game,
+  private static boolean isGuaranteedWinningTrucoCall(final BotMatchView.PlayContext play,
       final BotTrucoCall availableCall, final int pointsToWin) {
 
-    if (game.rivalCardPlayed() == null || game.rivalCardsInHand() > 0) {
+    if (play.rivalCardPlayed() == null || play.rivalCardsInHand() > 0) {
       return false;
     }
 
-    final var rivalRank = game.rivalCardPlayed().trucoRank();
-    final var canBeat = game.myCards().stream().anyMatch(card -> card.trucoRank() > rivalRank);
+    final var rivalRank = play.rivalCardPlayed().trucoRank();
+    final var canBeat = play.myCards().stream().anyMatch(card -> card.trucoRank() > rivalRank);
     if (canBeat) {
       return false;
     }
 
-    return TrucoScoreStrategy.botWinsIfRejected(game.myScore(), availableCall, pointsToWin)
-        && TrucoScoreStrategy.rivalExceedsIfAccepted(game.rivalScore(), availableCall, pointsToWin);
+    return TrucoScoreStrategy.botWinsIfRejected(play.myScore(), availableCall, pointsToWin)
+        && TrucoScoreStrategy.rivalExceedsIfAccepted(play.rivalScore(), availableCall, pointsToWin);
   }
 
   public BotAction decide(final BotMatchView view) {
 
     Objects.requireNonNull(view);
 
-    final var game = view.game();
+    final var play = view.play();
     final var truco = view.truco();
     final var envido = view.envido();
 
-    final var handStrength = HandStrengthEvaluator.contextualStrength(game.myCards(),
-        game.rivalCardPlayed(), game.handsPlayedCount());
-    final int envidoScore = game.envidoScore();
-    final int myScore = game.myScore();
-    final int rivalScore = game.rivalScore();
-    final int pointsToWin = game.pointsToWin();
+    final var handStrength = HandStrengthEvaluator.contextualStrength(play.myCards(),
+        play.rivalCardPlayed(), play.handsPlayedCount());
+    final int envidoScore = play.envidoScore();
+    final int myScore = play.myScore();
+    final int rivalScore = play.rivalScore();
+    final int pointsToWin = play.pointsToWin();
 
     if (truco.mustRespond()) {
       final var pendingCall = truco.currentCall();
@@ -76,8 +76,8 @@ public final class BotDecisionEngine {
 
       if (envido.canCall()) {
         final var envidoCall = this.envidoPolicy.decideCall(envido.availableCalls(), envidoScore,
-            myScore, rivalScore, pointsToWin, game.isMano(), true, game.myCards(),
-            game.rivalCardPlayed());
+            myScore, rivalScore, pointsToWin, play.isMano(), true, play.myCards(),
+            play.rivalCardPlayed());
         if (envidoCall.isPresent()) {
           return new BotAction.CallEnvido(envidoCall.get());
         }
@@ -88,7 +88,7 @@ public final class BotDecisionEngine {
         return new BotAction.RespondTruco(BotTrucoResponse.QUIERO);
       }
 
-      if (truco.canCall() && isGuaranteedWinningTrucoCall(game, truco.availableCall(),
+      if (truco.canCall() && isGuaranteedWinningTrucoCall(play, truco.availableCall(),
           pointsToWin)) {
         return new BotAction.CallTruco(truco.availableCall());
       }
@@ -109,8 +109,8 @@ public final class BotDecisionEngine {
     if (envido.mustRespond()) {
       if (envido.canCall()) {
         final var raise = this.envidoPolicy.decideCall(envido.availableCalls(), envidoScore,
-            myScore, rivalScore, pointsToWin, game.isMano(), false, game.myCards(),
-            game.rivalCardPlayed());
+            myScore, rivalScore, pointsToWin, play.isMano(), false, play.myCards(),
+            play.rivalCardPlayed());
         if (raise.isPresent()) {
           return new BotAction.CallEnvido(raise.get());
         }
@@ -122,14 +122,14 @@ public final class BotDecisionEngine {
 
     if (envido.canCall()) {
       final var envidoCall = this.envidoPolicy.decideCall(envido.availableCalls(), envidoScore,
-          myScore, rivalScore, pointsToWin, game.isMano(), true, game.myCards(),
-          game.rivalCardPlayed());
+          myScore, rivalScore, pointsToWin, play.isMano(), true, play.myCards(),
+          play.rivalCardPlayed());
       if (envidoCall.isPresent()) {
         return new BotAction.CallEnvido(envidoCall.get());
       }
     }
 
-    if (truco.canCall() && isGuaranteedWinningTrucoCall(game, truco.availableCall(), pointsToWin)) {
+    if (truco.canCall() && isGuaranteedWinningTrucoCall(play, truco.availableCall(), pointsToWin)) {
       return new BotAction.CallTruco(truco.availableCall());
     }
 
@@ -141,11 +141,11 @@ public final class BotDecisionEngine {
       }
     }
 
-    if (game.canFold() && game.foldWouldGiveGameToBot()) {
+    if (play.canFold() && play.foldWouldGiveSetToBot()) {
       return new BotAction.Fold();
     }
 
-    final var card = this.cardPolicy.select(game.myCards(), game.rivalCardPlayed());
+    final var card = this.cardPolicy.select(play.myCards(), play.rivalCardPlayed());
     return new BotAction.PlayCard(card);
   }
 

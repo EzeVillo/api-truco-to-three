@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.villo.truco.domain.model.match.events.ActionDeadlineClearedEvent;
 import com.villo.truco.domain.model.match.events.ActionDeadlineSetEvent;
 import com.villo.truco.domain.model.match.events.EnvidoResolvedEvent;
-import com.villo.truco.domain.model.match.events.GameScoreChangedEvent;
+import com.villo.truco.domain.model.match.events.SetScoreChangedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
 import com.villo.truco.domain.model.match.events.MatchCancelledEvent;
 import com.villo.truco.domain.model.match.events.MatchDerivedEvent;
@@ -30,7 +30,7 @@ import com.villo.truco.domain.model.match.valueobjects.TrucoCall;
 import com.villo.truco.domain.model.match.valueobjects.TrucoResponse;
 import com.villo.truco.domain.shared.cards.valueobjects.Card;
 import com.villo.truco.domain.shared.cards.valueobjects.Suit;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.JoinCode;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
@@ -56,20 +56,20 @@ class MatchTest {
   private Match matchInProgress() {
 
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     match.startMatch(playerOne);
     match.startMatch(playerTwo);
     return match;
   }
 
-  private void finishGame(final Match match, final PlayerId winner) {
+  private void finishSet(final Match match, final PlayerId winner) {
 
     final var loser = winner.equals(playerOne) ? playerTwo : playerOne;
-    final var winnerGamesBefore =
-        winner.equals(playerOne) ? match.getGamesWonPlayerOne() : match.getGamesWonPlayerTwo();
+    final var winnerSetsBefore =
+        winner.equals(playerOne) ? match.getSetsWonPlayerOne() : match.getSetsWonPlayerTwo();
 
-    while ((winner.equals(playerOne) ? match.getGamesWonPlayerOne() : match.getGamesWonPlayerTwo())
-        == winnerGamesBefore) {
+    while ((winner.equals(playerOne) ? match.getSetsWonPlayerOne() : match.getSetsWonPlayerTwo())
+        == winnerSetsBefore) {
       final var currentTurn = match.getCurrentTurn();
       if (currentTurn.equals(winner)) {
         match.callTruco(winner);
@@ -82,7 +82,7 @@ class MatchTest {
 
   @Test
   @DisplayName("al iniciar el juego emite ActionDeadlineSetEvent derivado sobre el asiento que debe actuar")
-  void emitsActionDeadlineSetOnGameStart() {
+  void emitsActionDeadlineSetOnSetStart() {
 
     final var match = matchInProgress();
 
@@ -152,7 +152,7 @@ class MatchTest {
   private Match matchInProgressWithRound(final Round round) {
 
     return Match.reconstruct(MatchId.generate(), this.playerOne, this.playerTwo, null,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PRIVATE,
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PRIVATE,
         MatchStatus.IN_PROGRESS, 0, 0, 1, 0, 0, 1, true, true, this.playerOne, round, null, 0L);
   }
 
@@ -164,7 +164,7 @@ class MatchTest {
     @DisplayName("crea el match en WAITING_FOR_PLAYERS")
     void createsMatchInWaitingState() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
       assertThat(match.getStatus()).isEqualTo(MatchStatus.WAITING_FOR_PLAYERS);
@@ -174,18 +174,18 @@ class MatchTest {
     @DisplayName("inicializa juegos ganados en 0")
     void initializesWinsAtZero() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
-      assertThat(match.getGamesWonPlayerOne()).isZero();
-      assertThat(match.getGamesWonPlayerTwo()).isZero();
+      assertThat(match.getSetsWonPlayerOne()).isZero();
+      assertThat(match.getSetsWonPlayerTwo()).isZero();
     }
 
     @Test
     @DisplayName("no tiene ganador al crearse")
     void hasNoWinnerOnCreation() {
 
-      assertThat(Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      assertThat(Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE).getMatchWinner()).isNull();
     }
 
@@ -198,7 +198,7 @@ class MatchTest {
       match.startMatch(playerOne);
       match.startMatch(playerTwo);
 
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
 
       assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
       assertThat(match.getMatchWinner()).isEqualTo(playerOne);
@@ -212,9 +212,9 @@ class MatchTest {
 
     @Test
     @DisplayName("no arranca el juego todavía — no hay turno asignado")
-    void doesNotStartGame() {
+    void doesNotStartSet() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       match.join(playerTwo, match.getJoinCode());
 
@@ -225,7 +225,7 @@ class MatchTest {
     @DisplayName("transiciona el estado a READY")
     void transitionsToReady() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
           Visibility.PRIVATE);
       match.join(playerTwo, match.getJoinCode());
 
@@ -236,7 +236,7 @@ class MatchTest {
     @DisplayName("falla si el mismo jugador intenta hacer join")
     void failsIfSamePlayer() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       assertThatThrownBy(() -> match.join(playerOne, match.getJoinCode())).isInstanceOf(
           SamePlayerMatchException.class);
@@ -246,7 +246,7 @@ class MatchTest {
     @DisplayName("falla si el joinCode no coincide con el esperado")
     void failsIfWrongJoinCode() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
       assertThatThrownBy(() -> match.join(playerTwo, JoinCode.generate())).isInstanceOf(
@@ -263,7 +263,7 @@ class MatchTest {
     @DisplayName("lanza MatchNotFullException si no se hizo join antes")
     void failsIfNoJoin() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
           Visibility.PRIVATE);
 
       assertThatThrownBy(() -> match.startMatch(playerOne)).isInstanceOf(
@@ -274,7 +274,7 @@ class MatchTest {
     @DisplayName("un solo jugador ready no inicia el match")
     void singleReadyDoesNotStart() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       match.join(playerTwo, match.getJoinCode());
       match.startMatch(playerOne);
@@ -297,7 +297,7 @@ class MatchTest {
 
     @Test
     @DisplayName("playerOne es mano en el primer juego")
-    void playerOneIsManoInFirstGame() {
+    void playerOneIsManoInFirstSet() {
 
       final var match = matchInProgress();
 
@@ -308,7 +308,7 @@ class MatchTest {
     @DisplayName("startMatch es idempotente")
     void startMatchIsIdempotent() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       match.join(playerTwo, match.getJoinCode());
       match.startMatch(playerOne);
@@ -405,7 +405,7 @@ class MatchTest {
 
     @Test
     @DisplayName("el juego termina al llegar a 3 puntos")
-    void gameFinishesAtThreePoints() {
+    void setFinishesAtThreePoints() {
 
       final var match = matchInProgress();
 
@@ -419,12 +419,12 @@ class MatchTest {
         match.rejectTruco(playerTwo);
       }
 
-      assertThat(match.getGamesWonPlayerOne()).isEqualTo(1);
+      assertThat(match.getSetsWonPlayerOne()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("pasarse de 3 termina el juego")
-    void exceedingThreeFinishesGame() {
+    void exceedingThreeFinishesSet() {
 
       final var match = matchInProgress();
 
@@ -434,8 +434,8 @@ class MatchTest {
       match.callTruco(playerOne);
       match.acceptTrucoAndFold(playerTwo);
 
-      assertThat(match.getGamesWonPlayerTwo()).isEqualTo(1);
-      assertThat(match.getGamesWonPlayerOne()).isZero();
+      assertThat(match.getSetsWonPlayerTwo()).isEqualTo(1);
+      assertThat(match.getSetsWonPlayerOne()).isZero();
     }
 
     @Test
@@ -576,7 +576,7 @@ class MatchTest {
 
     @Test
     @DisplayName("el juego puede terminar por envido")
-    void gameCanFinishByEnvido() {
+    void setCanFinishByEnvido() {
 
       final var match = matchInProgress();
 
@@ -590,12 +590,12 @@ class MatchTest {
         match.callEnvido(playerOne, EnvidoCall.ENVIDO);
         match.rejectEnvido(playerTwo);
 
-        if (match.getGamesWonPlayerOne() < 1) {
+        if (match.getSetsWonPlayerOne() < 1) {
           match.fold(match.getCurrentTurn());
         }
       }
 
-      assertThat(match.getGamesWonPlayerOne()).isEqualTo(1);
+      assertThat(match.getSetsWonPlayerOne()).isEqualTo(1);
     }
 
   }
@@ -612,13 +612,13 @@ class MatchTest {
 
       final var view = match.getDecisionViewFor(playerTwo);
 
-      assertThat(view.game().myScore()).isZero();
-      assertThat(view.game().rivalScore()).isZero();
-      assertThat(view.game().isMano()).isFalse();
-      assertThat(view.game().canPlayCard()).isFalse();
+      assertThat(view.play().myScore()).isZero();
+      assertThat(view.play().rivalScore()).isZero();
+      assertThat(view.play().isMano()).isFalse();
+      assertThat(view.play().canPlayCard()).isFalse();
       assertThat(view.hasAvailableActions()).isFalse();
-      assertThat(view.game().myCards()).hasSize(3);
-      assertThat(view.game().envidoScore()).isEqualTo(
+      assertThat(view.play().myCards()).hasSize(3);
+      assertThat(view.play().envidoScore()).isEqualTo(
           CardEvaluationService.envidoScore(match.getCardsOf(playerTwo)));
     }
 
@@ -634,8 +634,8 @@ class MatchTest {
       match.playCard(mano, originalManoCards.getFirst());
 
       final var view = match.getDecisionViewFor(mano);
-      assertThat(view.game().myCards()).hasSize(2);
-      assertThat(view.game().envidoScore()).isEqualTo(expectedEnvido);
+      assertThat(view.play().myCards()).hasSize(2);
+      assertThat(view.play().envidoScore()).isEqualTo(expectedEnvido);
     }
 
     @Test
@@ -646,11 +646,11 @@ class MatchTest {
 
       final var view = match.getDecisionViewFor(playerOne);
 
-      assertThat(view.game().isMano()).isTrue();
-      assertThat(view.game().canPlayCard()).isTrue();
-      assertThat(view.game().canFold()).isFalse();
-      assertThat(view.game().foldWouldGiveGameToBot()).isFalse();
-      assertThat(view.game().myCards()).hasSize(3);
+      assertThat(view.play().isMano()).isTrue();
+      assertThat(view.play().canPlayCard()).isTrue();
+      assertThat(view.play().canFold()).isFalse();
+      assertThat(view.play().foldWouldGiveSetToBot()).isFalse();
+      assertThat(view.play().myCards()).hasSize(3);
       assertThat(view.truco().availableCall()).isEqualTo(TrucoCall.TRUCO);
       assertThat(view.truco().availableResponses()).isEmpty();
       assertThat(view.envido().availableResponses()).isEmpty();
@@ -676,7 +676,7 @@ class MatchTest {
 
     @Test
     @DisplayName("expone cuando fold haría ganar el juego al bot")
-    void exposesWhenFoldWouldGiveGameToBot() {
+    void exposesWhenFoldWouldGiveSetToBot() {
 
       final var match = matchInProgress();
 
@@ -694,8 +694,8 @@ class MatchTest {
 
       final var view = match.getDecisionViewFor(playerOne);
 
-      assertThat(view.game().canFold()).isTrue();
-      assertThat(view.game().foldWouldGiveGameToBot()).isTrue();
+      assertThat(view.play().canFold()).isTrue();
+      assertThat(view.play().foldWouldGiveSetToBot()).isTrue();
     }
 
     @Test
@@ -765,11 +765,11 @@ class MatchTest {
 
     @Test
     @DisplayName("playerTwo es mano en el segundo juego")
-    void playerTwoIsManoInSecondGame() {
+    void playerTwoIsManoInSecondSet() {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
 
       // el segundo juego arrancó — playerTwo es mano
       assertThat(match.getCurrentTurn()).isEqualTo(playerTwo);
@@ -777,12 +777,12 @@ class MatchTest {
 
     @Test
     @DisplayName("playerOne vuelve a ser mano en el tercer juego")
-    void playerOneIsManoAgainInThirdGame() {
+    void playerOneIsManoAgainInThirdSet() {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
-      finishGame(match, playerTwo);
+      finishSet(match, playerOne);
+      finishSet(match, playerTwo);
 
       assertThat(match.getCurrentTurn()).isEqualTo(playerOne);
     }
@@ -794,7 +794,7 @@ class MatchTest {
       final var match = matchInProgress();
 
       // playerTwo gana el primer juego — igual playerTwo es mano en el segundo
-      finishGame(match, playerTwo);
+      finishSet(match, playerTwo);
 
       assertThat(match.getCurrentTurn()).isEqualTo(playerTwo);
     }
@@ -807,13 +807,13 @@ class MatchTest {
 
     @Test
     @DisplayName("el match termina cuando playerOne gana 3 juegos")
-    void matchFinishesWhenPlayerOneWins3Games() {
+    void matchFinishesWhenPlayerOneWins3Sets() {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
-      finishGame(match, playerOne);
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
+      finishSet(match, playerOne);
+      finishSet(match, playerOne);
 
       assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
       assertThat(match.getMatchWinner()).isEqualTo(playerOne);
@@ -821,13 +821,13 @@ class MatchTest {
 
     @Test
     @DisplayName("el match termina cuando playerTwo gana 3 juegos")
-    void matchFinishesWhenPlayerTwoWins3Games() {
+    void matchFinishesWhenPlayerTwoWins3Sets() {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerTwo);
-      finishGame(match, playerTwo);
-      finishGame(match, playerTwo);
+      finishSet(match, playerTwo);
+      finishSet(match, playerTwo);
+      finishSet(match, playerTwo);
 
       assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
       assertThat(match.getMatchWinner()).isEqualTo(playerTwo);
@@ -839,8 +839,8 @@ class MatchTest {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
+      finishSet(match, playerOne);
 
       assertThat(match.isFinished()).isFalse();
       assertThat(match.getMatchWinner()).isNull();
@@ -852,23 +852,23 @@ class MatchTest {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
-      finishGame(match, playerOne);
-      finishGame(match, playerTwo);
-      finishGame(match, playerTwo);
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
+      finishSet(match, playerOne);
+      finishSet(match, playerTwo);
+      finishSet(match, playerTwo);
+      finishSet(match, playerOne);
 
-      assertThat(match.getGamesWonPlayerOne()).isEqualTo(3);
-      assertThat(match.getGamesWonPlayerTwo()).isEqualTo(2);
+      assertThat(match.getSetsWonPlayerOne()).isEqualTo(3);
+      assertThat(match.getSetsWonPlayerTwo()).isEqualTo(2);
     }
 
     @Test
     @DisplayName("el score del juego se resetea al empezar un nuevo juego")
-    void gameScoreResetsOnNewGame() {
+    void setScoreResetsOnNewSet() {
 
       final var match = matchInProgress();
 
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
 
       // el score del nuevo juego debe ser 0-0
       assertThat(match.getScorePlayerOne()).isZero();
@@ -876,18 +876,18 @@ class MatchTest {
     }
 
     @Test
-    @DisplayName("emite GAME_SCORE_CHANGED cuando cambia la serie")
-    void emitsGameScoreChangedWhenSeriesScoreChanges() {
+    @DisplayName("emite SET_SCORE_CHANGED cuando cambia la serie")
+    void emitsSetScoreChangedWhenSeriesScoreChanges() {
 
       final var match = matchInProgress();
       match.clearDomainEvents();
 
-      finishGame(match, playerOne);
+      finishSet(match, playerOne);
 
       assertThat(match.getDomainEvents()).anyMatch(
-          event -> event instanceof GameScoreChangedEvent gameScoreChangedEvent
-              && gameScoreChangedEvent.getGamesWonPlayerOne() == 1
-              && gameScoreChangedEvent.getGamesWonPlayerTwo() == 0);
+          event -> event instanceof SetScoreChangedEvent setScoreChangedEvent
+              && setScoreChangedEvent.getSetsWonPlayerOne() == 1
+              && setScoreChangedEvent.getSetsWonPlayerTwo() == 0);
     }
 
   }
@@ -938,7 +938,7 @@ class MatchTest {
     @DisplayName("forfeit en WAITING_FOR_PLAYERS lanza InvalidMatchStateException")
     void forfeitInWaitingForPlayersThrows() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
       assertThatThrownBy(() -> match.forfeit(playerOne)).isInstanceOf(
@@ -980,7 +980,7 @@ class MatchTest {
     @DisplayName("cancela un match en WAITING_FOR_PLAYERS")
     void cancelsMatchInWaitingForPlayers() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
       match.cancel();
@@ -992,7 +992,7 @@ class MatchTest {
     @DisplayName("emite MatchCancelledEvent al cancelar")
     void emitsMatchCancelledEvent() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       match.clearDomainEvents();
 
@@ -1005,7 +1005,7 @@ class MatchTest {
     @DisplayName("cancel cuando ya está CANCELLED es idempotente")
     void cancelWhenAlreadyCancelledIsIdempotent() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
       match.cancel();
       match.clearDomainEvents();
@@ -1021,7 +1021,7 @@ class MatchTest {
     void cancelInReadyThrows() {
 
       final var match = Match.createReady(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
 
       assertThatThrownBy(match::cancel).isInstanceOf(InvalidMatchStateException.class);
     }
@@ -1060,7 +1060,7 @@ class MatchTest {
     void readyAbandonThrows() {
 
       final var match = Match.createReady(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
       match.clearDomainEvents();
 
       assertThatThrownBy(() -> match.abandon(playerOne)).isInstanceOf(
@@ -1115,7 +1115,7 @@ class MatchTest {
     @DisplayName("estado WAITING_FOR_PLAYERS → se cancela, retorna true")
     void waitingMatchIsCancelledAndReturnsTrue() {
 
-      final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+      final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
           Visibility.PRIVATE);
 
       final var result = match.timeoutForfeit();
@@ -1146,7 +1146,7 @@ class MatchTest {
     void readyWithP1NotReadyMakesP2Win() {
 
       final var match = Match.createReady(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
 
       final var result = match.timeoutForfeit();
 
@@ -1175,7 +1175,7 @@ class MatchTest {
     void doesNotForfeitWhenInactivityForfeitDisabled() {
 
       final var match = Match.createReady(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(5), false));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(5), false));
       match.startMatch(playerOne);
       match.startMatch(playerTwo);
       match.clearDomainEvents();
@@ -1192,7 +1192,7 @@ class MatchTest {
     void doesNotEmitActionDeadlineWhenInactivityForfeitDisabled() {
 
       final var match = Match.createReady(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(5), false));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(5), false));
       match.startMatch(playerOne);
       match.startMatch(playerTwo);
 
@@ -1238,7 +1238,7 @@ class MatchTest {
     void createsInProgressPrivateMatch() {
 
       final var match = Match.quickMatch(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
       assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
       assertThat(match.getVisibility()).isEqualTo(Visibility.PRIVATE);
@@ -1249,7 +1249,7 @@ class MatchTest {
     void bothPlayersAssigned() {
 
       final var match = Match.quickMatch(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
       assertThat(match.getPlayerOne()).isEqualTo(playerOne);
       assertThat(match.getPlayerTwo()).isEqualTo(playerTwo);
@@ -1260,21 +1260,21 @@ class MatchTest {
     void notInPublicLobby() {
 
       final var match = Match.quickMatch(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
       assertThat(match.isPublicLobbyOpen()).isFalse();
     }
 
     @Test
-    @DisplayName("produce GameStartedEvent y no PublicMatchLobbyOpenedEvent")
-    void producesGameStartedEventOnly() {
+    @DisplayName("produce SetStartedEvent y no PublicMatchLobbyOpenedEvent")
+    void producesSetStartedEventOnly() {
 
       final var match = Match.quickMatch(playerOne, playerTwo,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+          MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
       final var events = match.getMatchDomainEvents();
 
       assertThat(events).anyMatch(
-          e -> e instanceof com.villo.truco.domain.model.match.events.GameStartedEvent);
+          e -> e instanceof com.villo.truco.domain.model.match.events.SetStartedEvent);
       assertThat(events).noneMatch(
           e -> e instanceof com.villo.truco.domain.model.match.events.PublicMatchLobbyOpenedEvent);
     }
@@ -1284,7 +1284,7 @@ class MatchTest {
     void samePlayerThrows() {
 
       assertThatThrownBy(() -> Match.quickMatch(playerOne, playerOne,
-          MatchRules.fromGamesToPlay(GamesToPlay.of(3), true))).isInstanceOf(
+          MatchRules.fromSetsToPlay(SetsToPlay.of(3), true))).isInstanceOf(
           SamePlayerMatchException.class);
     }
 

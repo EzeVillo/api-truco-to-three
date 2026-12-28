@@ -73,7 +73,7 @@ class MatchEventMapperTest {
         new MatchFinishedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 3, 1));
 
     assertThat(payload).containsEntry("winnerSeat", "PLAYER_ONE")
-        .containsEntry("gamesWonPlayerOne", 3).containsEntry("gamesWonPlayerTwo", 1);
+        .containsEntry("setsWonPlayerOne", 3).containsEntry("setsWonPlayerTwo", 1);
   }
 
   @Test
@@ -88,8 +88,8 @@ class MatchEventMapperTest {
             3));
 
     assertThat(payload).containsEntry("winnerSeat", "PLAYER_TWO")
-        .containsEntry("abandonerSeat", "PLAYER_ONE").containsEntry("gamesWonPlayerOne", 0)
-        .containsEntry("gamesWonPlayerTwo", 3);
+        .containsEntry("abandonerSeat", "PLAYER_ONE").containsEntry("setsWonPlayerOne", 0)
+        .containsEntry("setsWonPlayerTwo", 3);
   }
 
   @Test
@@ -103,8 +103,8 @@ class MatchEventMapperTest {
         new MatchForfeitedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 3, 1));
 
     assertThat(payload).containsEntry("winnerSeat", "PLAYER_ONE")
-        .containsEntry("loserSeat", "PLAYER_TWO").containsEntry("gamesWonPlayerOne", 3)
-        .containsEntry("gamesWonPlayerTwo", 1);
+        .containsEntry("loserSeat", "PLAYER_TWO").containsEntry("setsWonPlayerOne", 3)
+        .containsEntry("setsWonPlayerTwo", 1);
   }
 
   @Test

@@ -82,7 +82,7 @@ public class BotController {
       @AuthenticationPrincipal final Jwt jwt) {
 
     final var dto = this.createBotMatch.handle(
-        new CreateBotMatchCommand(jwt.getSubject(), request.gamesToPlay(), request.botId()));
+        new CreateBotMatchCommand(jwt.getSubject(), request.setsToPlay(), request.botId()));
     return ResponseEntity.ok(CreateBotMatchResponse.from(dto));
   }
 
@@ -99,13 +99,13 @@ public class BotController {
       @AuthenticationPrincipal final Jwt jwt) {
 
     final var dto = this.createBotVsBotMatch.handle(
-        new CreateBotVsBotMatchCommand(jwt.getSubject(), request.gamesToPlay(), request.botOneId(),
+        new CreateBotVsBotMatchCommand(jwt.getSubject(), request.setsToPlay(), request.botOneId(),
             request.botTwoId()));
     return ResponseEntity.ok(CreateBotVsBotMatchResponse.from(dto));
   }
 
   @PostMapping("/matches/bot-vs-bot/{matchId}/abandon")
-  @Operation(summary = "Abandonar partida entre bots", description = "El creador corta anticipadamente su partida bot-vs-bot en curso; la serie termina y queda liberado. Solo el creador puede abandonarla.", security = @SecurityRequirement(name = "bearerAuth"))
+  @Operation(summary = "Abandonar partida entre bots", description = "El creador corta anticipadamente su partida bot-vs-bot en curso; la partida termina y queda liberado. Solo el creador puede abandonarla.", security = @SecurityRequirement(name = "bearerAuth"))
   @ApiResponses(value = {@ApiResponse(responseCode = "204", description = "Partida abandonada"),
       @ApiResponse(responseCode = "401", description = "Token ausente o inválido", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
       @ApiResponse(responseCode = "404", description = "Partida no encontrada", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),

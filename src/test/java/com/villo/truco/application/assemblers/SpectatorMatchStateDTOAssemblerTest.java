@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.model.match.valueobjects.EnvidoCall;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.support.TestPublicActorResolver;
 import com.villo.truco.testutil.InMemoryBotVsBotMatchRegistry;
@@ -20,7 +20,7 @@ class SpectatorMatchStateDTOAssemblerTest {
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), false));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), false));
     match.startMatch(playerOne);
     match.startMatch(playerTwo);
     return match;

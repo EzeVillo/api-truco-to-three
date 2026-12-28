@@ -24,7 +24,7 @@ import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
 import com.villo.truco.domain.ports.RematchSessionRepository;
 import com.villo.truco.domain.ports.SpectatorshipRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -124,7 +124,7 @@ class PlayerAvailabilityCheckerTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     league.start(p1);
@@ -142,7 +142,7 @@ class PlayerAvailabilityCheckerTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     league.start(p1);
@@ -161,7 +161,7 @@ class PlayerAvailabilityCheckerTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);
@@ -181,7 +181,7 @@ class PlayerAvailabilityCheckerTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);
@@ -200,7 +200,7 @@ class PlayerAvailabilityCheckerTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     league.start(p1);
@@ -216,7 +216,7 @@ class PlayerAvailabilityCheckerTest {
   void throwsWhenPlayerInWaitingLeague() {
 
     final var creator = PlayerId.generate();
-    final var waitingLeague = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var waitingLeague = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     final var checker = checker(false, Optional.empty(), Optional.of(waitingLeague),
         Optional.empty(), Optional.empty());
 
@@ -229,7 +229,7 @@ class PlayerAvailabilityCheckerTest {
   void throwsWhenPlayerInWaitingCup() {
 
     final var creator = PlayerId.generate();
-    final var waitingCup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var waitingCup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     final var checker = checker(false, Optional.empty(), Optional.empty(), Optional.empty(),
         Optional.of(waitingCup));
 
@@ -266,7 +266,7 @@ class PlayerAvailabilityCheckerTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     league.start(p1);
@@ -282,7 +282,7 @@ class PlayerAvailabilityCheckerTest {
   void cannotStartMatchWhenInWaitingTournament() {
 
     final var creator = PlayerId.generate();
-    final var waitingLeague = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var waitingLeague = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
 
     final var checker = checker(false, false, Optional.empty(), Optional.of(waitingLeague),
         Optional.empty(), Optional.empty());

@@ -8,18 +8,18 @@ public final class MatchAbandonedEvent extends MatchDomainEvent {
 
   private final PlayerSeat winnerSeat;
   private final PlayerSeat abandonerSeat;
-  private final int gamesWonPlayerOne;
-  private final int gamesWonPlayerTwo;
+  private final int setsWonPlayerOne;
+  private final int setsWonPlayerTwo;
 
   public MatchAbandonedEvent(final MatchId matchId, final PlayerId playerOne,
       final PlayerId playerTwo, final PlayerSeat winnerSeat, final PlayerSeat abandonerSeat,
-      final int gamesWonPlayerOne, final int gamesWonPlayerTwo) {
+      final int setsWonPlayerOne, final int setsWonPlayerTwo) {
 
     super("MATCH_ABANDONED", matchId, playerOne, playerTwo);
     this.winnerSeat = winnerSeat;
     this.abandonerSeat = abandonerSeat;
-    this.gamesWonPlayerOne = gamesWonPlayerOne;
-    this.gamesWonPlayerTwo = gamesWonPlayerTwo;
+    this.setsWonPlayerOne = setsWonPlayerOne;
+    this.setsWonPlayerTwo = setsWonPlayerTwo;
   }
 
   public PlayerSeat getWinnerSeat() {
@@ -32,14 +32,14 @@ public final class MatchAbandonedEvent extends MatchDomainEvent {
     return this.abandonerSeat;
   }
 
-  public int getGamesWonPlayerOne() {
+  public int getSetsWonPlayerOne() {
 
-    return this.gamesWonPlayerOne;
+    return this.setsWonPlayerOne;
   }
 
-  public int getGamesWonPlayerTwo() {
+  public int getSetsWonPlayerTwo() {
 
-    return this.gamesWonPlayerTwo;
+    return this.setsWonPlayerTwo;
   }
 
 }

@@ -38,14 +38,14 @@ public final class CampaignChallengeResolutionService {
   private static MatchOutcomeView resolveOutcome(final MatchDomainEvent event) {
 
     return switch (event) {
-      case MatchFinishedEvent e -> new MatchOutcomeView(e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-          e.getGamesWonPlayerTwo());
+      case MatchFinishedEvent e -> new MatchOutcomeView(e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+          e.getSetsWonPlayerTwo());
       case MatchForfeitedEvent e ->
-          new MatchOutcomeView(e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-              e.getGamesWonPlayerTwo());
+          new MatchOutcomeView(e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+              e.getSetsWonPlayerTwo());
       case MatchAbandonedEvent e ->
-          new MatchOutcomeView(e.getWinnerSeat(), e.getGamesWonPlayerOne(),
-              e.getGamesWonPlayerTwo());
+          new MatchOutcomeView(e.getWinnerSeat(), e.getSetsWonPlayerOne(),
+              e.getSetsWonPlayerTwo());
       default -> null;
     };
   }
@@ -74,8 +74,8 @@ public final class CampaignChallengeResolutionService {
         playerId.equals(event.getPlayerOne()) ? PlayerSeat.PLAYER_ONE : PlayerSeat.PLAYER_TWO;
 
     if (outcome.playerWon(playerSeat)) {
-      progress.resolveChallengeWon(matchId, outcome.gamesWonBy(playerSeat),
-          outcome.gamesWonAgainst(playerSeat), this.campaignLadderProvider.ladder());
+      progress.resolveChallengeWon(matchId, outcome.setsWonBy(playerSeat),
+          outcome.setsWonAgainst(playerSeat), this.campaignLadderProvider.ladder());
     } else {
       progress.resolveChallengeLost(matchId, this.campaignLadderProvider.ladder());
     }
@@ -88,22 +88,22 @@ public final class CampaignChallengeResolutionService {
         matchId, outcome.winnerSeat() == playerSeat);
   }
 
-  private record MatchOutcomeView(PlayerSeat winnerSeat, int gamesWonPlayerOne,
-                                  int gamesWonPlayerTwo) {
+  private record MatchOutcomeView(PlayerSeat winnerSeat, int setsWonPlayerOne,
+                                  int setsWonPlayerTwo) {
 
     boolean playerWon(final PlayerSeat playerSeat) {
 
       return this.winnerSeat == playerSeat;
     }
 
-    int gamesWonBy(final PlayerSeat seat) {
+    int setsWonBy(final PlayerSeat seat) {
 
-      return seat == PlayerSeat.PLAYER_ONE ? this.gamesWonPlayerOne : this.gamesWonPlayerTwo;
+      return seat == PlayerSeat.PLAYER_ONE ? this.setsWonPlayerOne : this.setsWonPlayerTwo;
     }
 
-    int gamesWonAgainst(final PlayerSeat seat) {
+    int setsWonAgainst(final PlayerSeat seat) {
 
-      return seat == PlayerSeat.PLAYER_ONE ? this.gamesWonPlayerTwo : this.gamesWonPlayerOne;
+      return seat == PlayerSeat.PLAYER_ONE ? this.setsWonPlayerTwo : this.setsWonPlayerOne;
     }
 
   }

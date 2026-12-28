@@ -6,7 +6,7 @@ import java.util.UUID;
 public record PlayerMatchHistoryStateData(List<EntryData> entries) {
 
   public record EntryData(UUID matchId, UUID opponentId, String outcome, String endReason,
-                          int ownGamesWon, int opponentGamesWon, long endedAtEpochMilli) {
+                          int ownSetsWon, int opponentSetsWon, long endedAtEpochMilli) {
 
   }
 

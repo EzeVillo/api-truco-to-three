@@ -3,7 +3,7 @@ package com.villo.truco.domain.model.league;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.villo.truco.domain.model.league.valueobjects.LeagueStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +14,7 @@ class LeagueCancelTest {
 
   private League waitingForPlayersLeague() {
 
-    return League.create(PlayerId.generate(), 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    return League.create(PlayerId.generate(), 3, SetsToPlay.of(3), Visibility.PRIVATE);
   }
 
   private League waitingForStartLeague() {
@@ -22,7 +22,7 @@ class LeagueCancelTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     return league;
@@ -33,7 +33,7 @@ class LeagueCancelTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
     league.start(p1);

@@ -51,7 +51,7 @@ public final class SpectatorMatchStateDTOAssembler {
 
     return new SpectatorMatchStateDTO(match.getId().value().toString(), match.getStatus().name(),
         playerOneUsername, playerTwoUsername, match.getScorePlayerOne(), match.getScorePlayerTwo(),
-        match.getGamesWonPlayerOne(), match.getGamesWonPlayerTwo(), match.getGamesToPlay(),
+        match.getSetsWonPlayerOne(), match.getSetsWonPlayerTwo(), match.getSetsToPlay(),
         matchWinner, roundState, spectatorCount, match.getStateVersion());
   }
 

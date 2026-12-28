@@ -57,7 +57,7 @@ class BotVsBotSpectatingIT {
 
     final var token = this.tokenIssuer.issueForUser(owner).value();
     final var response = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":5}",
         token);
     assertThat(response.statusCode()).isEqualTo(200);
     return (String) this.readJson(response.body()).get("matchId");
@@ -105,7 +105,7 @@ class BotVsBotSpectatingIT {
     final var ownerToken = this.tokenIssuer.issueForUser(owner).value();
 
     final var response = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_ONE + "\",\"gamesToPlay\":3}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_ONE + "\",\"setsToPlay\":3}",
         ownerToken);
 
     assertThat(response.statusCode()).isEqualTo(422);
@@ -120,7 +120,7 @@ class BotVsBotSpectatingIT {
 
     final var response = this.post("/api/matches/bot-vs-bot",
         "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + PlayerId.generate().value()
-            + "\",\"gamesToPlay\":3}", ownerToken);
+            + "\",\"setsToPlay\":3}", ownerToken);
 
     assertThat(response.statusCode()).isEqualTo(404);
   }

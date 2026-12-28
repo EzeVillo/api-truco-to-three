@@ -28,7 +28,7 @@ public final class GameplayRecordingDecorator {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(GameplayRecordingDecorator.class);
 
-  private static final int SCHEMA_VERSION = 2;
+  private static final int SCHEMA_VERSION = 3;
 
   private final MatchQueryRepository matchQueryRepository;
   private final BotRegistry botRegistry;
@@ -60,10 +60,10 @@ public final class GameplayRecordingDecorator {
         isPlayerOne ? afterSnapshot.scorePlayerOne() : afterSnapshot.scorePlayerTwo();
     final var scoreOppAfter =
         isPlayerOne ? afterSnapshot.scorePlayerTwo() : afterSnapshot.scorePlayerOne();
-    final var gamesWonActor =
-        isPlayerOne ? beforeSnapshot.gamesWonPlayerOne() : beforeSnapshot.gamesWonPlayerTwo();
-    final var gamesWonOpp =
-        isPlayerOne ? beforeSnapshot.gamesWonPlayerTwo() : beforeSnapshot.gamesWonPlayerOne();
+    final var setsWonActor =
+        isPlayerOne ? beforeSnapshot.setsWonPlayerOne() : beforeSnapshot.setsWonPlayerTwo();
+    final var setsWonOpp =
+        isPlayerOne ? beforeSnapshot.setsWonPlayerTwo() : beforeSnapshot.setsWonPlayerOne();
 
     final var tantosActor = envidoOf(before, playerId);
     final var tantosOpp = envidoOf(before, rivalId);
@@ -88,7 +88,7 @@ public final class GameplayRecordingDecorator {
     final var observable = before.getDecisionViewFor(playerId);
 
     return new DecisionContext(scoreActorBefore, scoreActorAfter, scoreOppBefore, scoreOppAfter,
-        gamesWonActor, gamesWonOpp, tantosActor, tantosOpp, isMano, manoSeat, turnSeat, forced,
+        setsWonActor, setsWonOpp, tantosActor, tantosOpp, isMano, manoSeat, turnSeat, forced,
         availableActionLabels, quieroYMeVoyDisponible, puedeIrseAlMazo, envidoDisponible,
         observable);
   }
@@ -174,7 +174,7 @@ public final class GameplayRecordingDecorator {
         isPlayerOne, actorSeat);
 
     return new RecordedDecision(afterSnapshot.id(), afterSnapshot.stateVersion(),
-        beforeSnapshot.gameNumber(), beforeSnapshot.roundNumber(), actorSeat, actorType,
+        beforeSnapshot.setNumber(), beforeSnapshot.roundNumber(), actorSeat, actorType,
         this.recordedActionFactory.from(command), beforeSnapshot, afterSnapshot, context,
         Instant.now(), SCHEMA_VERSION);
   }

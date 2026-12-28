@@ -3,7 +3,7 @@ package com.villo.truco.infrastructure.persistence.repositories;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.time.Instant;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("InMemoryQuickMatchQueueAdapter")
 class InMemoryQuickMatchQueueAdapterTest {
 
-  private static final GamesToPlay THREE = GamesToPlay.of(3);
+  private static final SetsToPlay THREE = SetsToPlay.of(3);
   private InMemoryQuickMatchQueueAdapter adapter;
 
   @BeforeEach

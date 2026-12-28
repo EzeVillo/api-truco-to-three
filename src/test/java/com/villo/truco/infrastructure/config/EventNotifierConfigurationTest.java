@@ -63,10 +63,10 @@ class EventNotifierConfigurationTest {
     assertThat(configuration.chatEventNotifier()).isNotNull();
     assertThat(configuration.chatCupStartedHandler(chatEventNotifier)).isNotNull();
     assertThat(configuration.chatLeagueStartedHandler(chatEventNotifier)).isNotNull();
-    assertThat(configuration.chatMatchGameStartedHandler(chatEventNotifier)).isNotNull();
+    assertThat(configuration.chatMatchSetStartedHandler(chatEventNotifier)).isNotNull();
     assertThat(configuration.matchEventNotifier(mock(MatchPresenceEventTranslator.class),
         mock(FriendActivityMatchEventTranslator.class),
-        configuration.chatMatchGameStartedHandler(chatEventNotifier),
+        configuration.chatMatchSetStartedHandler(chatEventNotifier),
         mock(CampaignMatchDomainEventHandler.class),
         mock(HistoryMatchDomainEventHandler.class))).isNotNull();
     assertThat(configuration.cupEventNotifier(mock(CupPresenceEventTranslator.class),

@@ -10,7 +10,7 @@ import com.villo.truco.application.eventhandlers.ChatLeagueStartedEventHandler;
 import com.villo.truco.application.eventhandlers.ChatMatchAbandonedEventHandler;
 import com.villo.truco.application.eventhandlers.ChatMatchFinishedEventHandler;
 import com.villo.truco.application.eventhandlers.ChatMatchForfeitedEventHandler;
-import com.villo.truco.application.eventhandlers.ChatMatchGameStartedEventHandler;
+import com.villo.truco.application.eventhandlers.ChatMatchSetStartedEventHandler;
 import com.villo.truco.application.eventhandlers.ChatNotificationEventTranslator;
 import com.villo.truco.application.eventhandlers.CompetitionDomainEventTranslator;
 import com.villo.truco.application.eventhandlers.CupInvitationExpirationEventTranslator;
@@ -175,10 +175,10 @@ public class EventNotifierConfiguration {
   }
 
   @Bean
-  ChatMatchGameStartedEventHandler chatMatchGameStartedHandler(
+  ChatMatchSetStartedEventHandler chatMatchSetStartedHandler(
       @Lazy final ChatEventNotifier chatEventNotifier) {
 
-    return new ChatMatchGameStartedEventHandler(this.botRegistry, this.chatRepository,
+    return new ChatMatchSetStartedEventHandler(this.botRegistry, this.chatRepository,
         this.chatQueryRepository, chatEventNotifier);
   }
 
@@ -210,14 +210,14 @@ public class EventNotifierConfiguration {
   MatchEventNotifier matchEventNotifier(
       final MatchPresenceEventTranslator matchPresenceEventTranslator,
       final FriendActivityMatchEventTranslator friendActivityMatchEventTranslator,
-      final ChatMatchGameStartedEventHandler chatMatchGameStartedHandler,
+      final ChatMatchSetStartedEventHandler chatMatchSetStartedHandler,
       final CampaignMatchDomainEventHandler campaignMatchDomainEventHandler,
       final HistoryMatchDomainEventHandler historyMatchDomainEventHandler) {
 
     final List<MatchDomainEventHandler<?>> handlers = List.of(this.matchNotificationEventTranslator,
         this.publicMatchLobbyEventTranslator, this.spectatorNotificationEventTranslator,
         this.competitionDomainEventTranslator, this.botDomainEventTranslator,
-        chatMatchGameStartedHandler, this.chatMatchFinishedHandler(),
+        chatMatchSetStartedHandler, this.chatMatchFinishedHandler(),
         this.chatMatchAbandonedHandler(), this.chatMatchForfeitedHandler(),
         this.spectatorCleanupOnMatchEndEventHandler, this.matchInvitationExpirationEventTranslator,
         this.profileMatchDomainEventHandler, campaignMatchDomainEventHandler,

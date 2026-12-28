@@ -2,12 +2,12 @@ package com.villo.truco.domain.model.bot.valueobjects;
 
 import java.util.List;
 
-public record BotMatchView(GameContext game, TrucoContext truco, EnvidoContext envido) {
+public record BotMatchView(PlayContext play, TrucoContext truco, EnvidoContext envido) {
 
-  public record GameContext(List<BotCard> myCards, int myScore, int rivalScore,
+  public record PlayContext(List<BotCard> myCards, int myScore, int rivalScore,
                             BotCard rivalCardPlayed, int envidoScore, int handsPlayedCount,
                             boolean isMano, boolean canPlayCard, boolean canFold,
-                            boolean foldWouldGiveGameToBot, int pointsToWin, int rivalCardsInHand) {
+                            boolean foldWouldGiveSetToBot, int pointsToWin, int rivalCardsInHand) {
 
   }
 

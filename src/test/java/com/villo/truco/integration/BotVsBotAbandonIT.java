@@ -98,7 +98,7 @@ class BotVsBotAbandonIT {
   private HttpResponse<String> createBotVsBotMatchResponse(final String token) throws Exception {
 
     return this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":5}",
         token);
   }
 

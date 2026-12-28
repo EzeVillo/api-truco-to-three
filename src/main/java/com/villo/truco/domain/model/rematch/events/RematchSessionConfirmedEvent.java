@@ -10,17 +10,17 @@ public final class RematchSessionConfirmedEvent extends RematchSessionDomainEven
   private final MatchId newMatchId;
   private final PlayerId newPlayerOneId;
   private final PlayerId newPlayerTwoId;
-  private final int gamesToWin;
+  private final int setsToWin;
 
   public RematchSessionConfirmedEvent(final RematchSessionId rematchSessionId,
       final MatchId originMatchId, final MatchId newMatchId, final PlayerId newPlayerOneId,
-      final PlayerId newPlayerTwoId, final int gamesToWin) {
+      final PlayerId newPlayerTwoId, final int setsToWin) {
 
     super("REMATCH_CONFIRMED", rematchSessionId, originMatchId);
     this.newMatchId = Objects.requireNonNull(newMatchId);
     this.newPlayerOneId = Objects.requireNonNull(newPlayerOneId);
     this.newPlayerTwoId = Objects.requireNonNull(newPlayerTwoId);
-    this.gamesToWin = gamesToWin;
+    this.setsToWin = setsToWin;
   }
 
   public MatchId getNewMatchId() {
@@ -38,9 +38,9 @@ public final class RematchSessionConfirmedEvent extends RematchSessionDomainEven
     return newPlayerTwoId;
   }
 
-  public int getGamesToWin() {
+  public int getSetsToWin() {
 
-    return gamesToWin;
+    return setsToWin;
   }
 
 }

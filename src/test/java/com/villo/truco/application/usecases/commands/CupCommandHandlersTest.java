@@ -26,7 +26,7 @@ import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -290,7 +290,7 @@ class CupCommandHandlersTest {
     final var creator = PlayerId.generate();
 
     final var result = handler.handle(
-        new CreateCupCommand(creator, 4, GamesToPlay.of(3), Visibility.PUBLIC));
+        new CreateCupCommand(creator, 4, SetsToPlay.of(3), Visibility.PUBLIC));
 
     assertThat(saved.get()).isNotNull();
     assertThat(result.cupId()).isEqualTo(saved.get().getId().value().toString());
@@ -310,7 +310,7 @@ class CupCommandHandlersTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);
@@ -406,7 +406,7 @@ class CupCommandHandlersTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);
@@ -495,7 +495,7 @@ class CupCommandHandlersTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);

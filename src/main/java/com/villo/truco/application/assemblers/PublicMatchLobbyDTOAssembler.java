@@ -34,7 +34,7 @@ public final class PublicMatchLobbyDTOAssembler {
   private PublicMatchLobbyDTO assemble(final Match match, final Map<PlayerId, String> actorNames) {
 
     return new PublicMatchLobbyDTO(match.getId().value().toString(),
-        actorNames.get(match.getPlayerOne()), match.getGamesToPlay(), 2,
+        actorNames.get(match.getPlayerOne()), match.getSetsToPlay(), 2,
         match.getPlayerTwo() == null ? 1 : 2, match.getStatus().name(),
         match.getJoinCode().value());
   }

@@ -95,7 +95,7 @@ class BotVsBotAdvanceIT {
   private String createMatch(final String token) throws Exception {
 
     final var response = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":5}",
         token);
     assertThat(response.statusCode()).isEqualTo(200);
     return response.body().replaceAll(".*\"matchId\"\\s*:\\s*\"([^\"]+)\".*", "$1");

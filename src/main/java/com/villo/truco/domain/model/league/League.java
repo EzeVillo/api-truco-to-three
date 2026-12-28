@@ -30,7 +30,7 @@ import com.villo.truco.domain.model.league.valueobjects.FixtureStatus;
 import com.villo.truco.domain.model.league.valueobjects.LeagueId;
 import com.villo.truco.domain.model.league.valueobjects.LeagueStatus;
 import com.villo.truco.domain.shared.AggregateBase;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.JoinCode;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
@@ -52,7 +52,7 @@ public final class League extends AggregateBase<LeagueId> {
   private final List<Fixture> fixtures;
   private final Map<PlayerId, Integer> winsByPlayer;
   private final int numberOfPlayers;
-  private final GamesToPlay gamesToPlay;
+  private final SetsToPlay setsToPlay;
   private final Visibility visibility;
   private final JoinCode joinCode;
   private LeagueStatus status;
@@ -60,7 +60,7 @@ public final class League extends AggregateBase<LeagueId> {
 
   private League(final LeagueId id, final List<PlayerId> participants, final List<Fixture> fixtures,
       final Map<PlayerId, Integer> winsByPlayer, final LeagueStatus status,
-      final int numberOfPlayers, final GamesToPlay gamesToPlay, final Visibility visibility,
+      final int numberOfPlayers, final SetsToPlay setsToPlay, final Visibility visibility,
       final JoinCode joinCode) {
 
     super(id);
@@ -69,16 +69,16 @@ public final class League extends AggregateBase<LeagueId> {
     this.winsByPlayer = winsByPlayer;
     this.status = status;
     this.numberOfPlayers = numberOfPlayers;
-    this.gamesToPlay = gamesToPlay;
+    this.setsToPlay = setsToPlay;
     this.visibility = visibility;
     this.joinCode = joinCode;
   }
 
   public static League create(final PlayerId creatorId, final int numberOfPlayers,
-      final GamesToPlay gamesToPlay, final Visibility visibility) {
+      final SetsToPlay setsToPlay, final Visibility visibility) {
 
     Objects.requireNonNull(creatorId, "Creator cannot be null");
-    Objects.requireNonNull(gamesToPlay, "GamesToPlay cannot be null");
+    Objects.requireNonNull(setsToPlay, "SetsToPlay cannot be null");
     Objects.requireNonNull(visibility, "Visibility cannot be null");
 
     if (numberOfPlayers < 3 || numberOfPlayers > 8) {
@@ -89,25 +89,25 @@ public final class League extends AggregateBase<LeagueId> {
     participants.add(creatorId);
 
     final var league = new League(LeagueId.generate(), participants, new ArrayList<>(),
-        new LinkedHashMap<>(), LeagueStatus.WAITING_FOR_PLAYERS, numberOfPlayers, gamesToPlay,
+        new LinkedHashMap<>(), LeagueStatus.WAITING_FOR_PLAYERS, numberOfPlayers, setsToPlay,
         visibility, JoinCode.generate());
     league.addDomainEvent(new LeagueCreatedEvent(league.getId(), List.copyOf(participants)));
     if (visibility == Visibility.PUBLIC) {
       league.addDomainEvent(new PublicLeagueLobbyOpenedEvent(league.getId(), creatorId));
     }
     LOGGER.info(
-        "League created: leagueId={}, creator={}, visibility={}, numberOfPlayers={}, gamesToPlay={}",
-        league.getId(), creatorId, visibility, numberOfPlayers, gamesToPlay);
+        "League created: leagueId={}, creator={}, visibility={}, numberOfPlayers={}, setsToPlay={}",
+        league.getId(), creatorId, visibility, numberOfPlayers, setsToPlay);
     return league;
   }
 
   static League reconstruct(final LeagueId id, final List<PlayerId> participants,
       final List<Fixture> fixtures, final Map<PlayerId, Integer> winsByPlayer,
-      final LeagueStatus status, final int numberOfPlayers, final GamesToPlay gamesToPlay,
+      final LeagueStatus status, final int numberOfPlayers, final SetsToPlay setsToPlay,
       final Visibility visibility, final JoinCode joinCode, final Instant lastActivityAt) {
 
     final var league = new League(id, participants, fixtures, winsByPlayer, status, numberOfPlayers,
-        gamesToPlay, visibility, joinCode);
+        setsToPlay, visibility, joinCode);
     league.lastActivityAt = lastActivityAt;
     return league;
   }
@@ -435,9 +435,9 @@ public final class League extends AggregateBase<LeagueId> {
     return this.joinCode;
   }
 
-  public GamesToPlay getGamesToPlay() {
+  public SetsToPlay getSetsToPlay() {
 
-    return this.gamesToPlay;
+    return this.setsToPlay;
   }
 
   public Visibility getVisibility() {

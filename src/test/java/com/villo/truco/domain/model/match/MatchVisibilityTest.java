@@ -2,12 +2,12 @@ package com.villo.truco.domain.model.match;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.PlayerReadyEvent;
 import com.villo.truco.domain.model.match.events.PublicMatchLobbyOpenedEvent;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.model.match.valueobjects.MatchStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -23,9 +23,9 @@ class MatchVisibilityTest {
     final var player = PlayerId.generate();
 
     final var publicMatch = Match.create(player,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PUBLIC);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PUBLIC);
     final var privateMatch = Match.create(player,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PRIVATE);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PRIVATE);
 
     assertThat(publicMatch.getJoinCode()).isNotNull();
     assertThat(privateMatch.getJoinCode()).isNotNull();
@@ -40,7 +40,7 @@ class MatchVisibilityTest {
   void joinKeepsPrivateMatchManualFlow() {
 
     final var match = Match.create(PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PRIVATE);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PRIVATE);
 
     match.join(PlayerId.generate());
 
@@ -55,7 +55,7 @@ class MatchVisibilityTest {
 
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
-    final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+    final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
         Visibility.PUBLIC);
 
     match.join(playerTwo);
@@ -64,7 +64,7 @@ class MatchVisibilityTest {
     assertThat(match.isReadyPlayerOne()).isTrue();
     assertThat(match.isReadyPlayerTwo()).isTrue();
     assertThat(match.getCurrentTurn()).isNotNull();
-    assertThat(match.getDomainEvents().stream().filter(GameStartedEvent.class::isInstance)
+    assertThat(match.getDomainEvents().stream().filter(SetStartedEvent.class::isInstance)
         .count()).isEqualTo(1);
     assertThat(match.getDomainEvents().stream().filter(PlayerReadyEvent.class::isInstance)
         .count()).isZero();
@@ -75,7 +75,7 @@ class MatchVisibilityTest {
   void publicLobbyOpenDependsOnlyOnAggregateState() {
 
     final var match = Match.create(PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PUBLIC);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PUBLIC);
 
     assertThat(match.isPublicLobbyOpen()).isTrue();
 

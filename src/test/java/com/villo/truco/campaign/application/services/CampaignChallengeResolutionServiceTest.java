@@ -54,8 +54,8 @@ class CampaignChallengeResolutionServiceTest {
   }
 
   @Test
-  @DisplayName("interpreta correctamente los games cuando el jugador es player two")
-  void mapsGamesWhenCampaignPlayerIsPlayerTwo() {
+  @DisplayName("interpreta correctamente los sets cuando el jugador es player two")
+  void mapsSetsWhenCampaignPlayerIsPlayerTwo() {
 
     final var playerId = PlayerId.generate();
     final var matchId = seedActiveChallenge(playerId, bottom);

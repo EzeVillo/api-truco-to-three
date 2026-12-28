@@ -29,8 +29,8 @@ public class MatchActionLogJpaEntity {
   @Column(name = "state_version", nullable = false)
   private long stateVersion;
 
-  @Column(name = "game_number", nullable = false)
-  private int gameNumber;
+  @Column(name = "set_number", nullable = false)
+  private int setNumber;
 
   @Column(name = "round_number", nullable = false)
   private int roundNumber;
@@ -126,14 +126,14 @@ public class MatchActionLogJpaEntity {
     this.stateVersion = stateVersion;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
-  public void setGameNumber(final int gameNumber) {
+  public void setSetNumber(final int setNumber) {
 
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public int getRoundNumber() {

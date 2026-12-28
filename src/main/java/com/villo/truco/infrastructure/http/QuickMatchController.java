@@ -44,7 +44,7 @@ public class QuickMatchController {
 
     LOGGER.info("HTTP quickMatch enqueue requested");
     final var dto = this.enqueueForQuickMatch.handle(
-        new EnqueueForQuickMatchCommand(jwt.getSubject(), request.gamesToPlay(),
+        new EnqueueForQuickMatchCommand(jwt.getSubject(), request.setsToPlay(),
             webSocketSessionId));
     return ResponseEntity.ok(QuickMatchSearchResponse.from(dto));
   }

@@ -23,7 +23,7 @@ import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.time.Instant;
@@ -130,7 +130,7 @@ class ExecuteBotTurnCommandHandlerTest {
       final PlayerId rivalPlayer) {
 
     final var match = Match.createReady(botPlayer, rivalPlayer,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     match.startMatch(botPlayer);
     match.startMatch(rivalPlayer);
 
@@ -207,7 +207,7 @@ class ExecuteBotTurnCommandHandlerTest {
     final var botPlayer = PlayerId.generate();
     final var rivalPlayer = PlayerId.generate();
     final var match = Match.createReady(botPlayer, rivalPlayer,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     match.startMatch(botPlayer);
     match.startMatch(rivalPlayer);
 
@@ -249,7 +249,7 @@ class ExecuteBotTurnCommandHandlerTest {
 
   @Test
   @DisplayName("despacha fold cuando irse al mazo hace ganar al bot")
-  void dispatchesFoldWhenThatWinsTheGame() {
+  void dispatchesFoldWhenThatWinsTheSet() {
 
     final var botPlayer = PlayerId.generate();
     final var rivalPlayer = PlayerId.generate();

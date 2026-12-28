@@ -18,7 +18,7 @@ import com.villo.truco.domain.model.match.events.TurnChangedEvent;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.model.match.valueobjects.PlayerSeat;
 import com.villo.truco.domain.ports.BotVsBotMatchRegistry;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.ArrayList;
@@ -142,15 +142,15 @@ class BotDomainEventTranslatorTest {
   }
 
   @Test
-  @DisplayName("al empezar el segundo game con bot mano publica BotTurnRequired")
-  void secondGameStartWithBotAsManoPublishesBotTurnRequired() {
+  @DisplayName("al empezar el segundo set con bot mano publica BotTurnRequired")
+  void secondSetStartWithBotAsManoPublishesBotTurnRequired() {
 
     final var humanPlayer = PlayerId.generate();
     final var botPlayer = PlayerId.generate();
     final var translator = new BotDomainEventTranslator(registryWith(botPlayer), botVsBotRegistry,
         publisher);
     final var match = Match.createReady(humanPlayer, botPlayer,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), false));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), false));
 
     match.startMatch(humanPlayer);
     match.startMatch(botPlayer);

@@ -73,11 +73,11 @@ public class LeagueController {
       @Valid @RequestBody final CreateLeagueRequest request,
       @AuthenticationPrincipal final Jwt jwt) {
 
-    LOGGER.info("HTTP createLeague requested: numberOfPlayers={}, gamesToPlay={}",
-        request.numberOfPlayers(), request.gamesToPlay());
+    LOGGER.info("HTTP createLeague requested: numberOfPlayers={}, setsToPlay={}",
+        request.numberOfPlayers(), request.setsToPlay());
 
     final var dto = this.createLeague.handle(
-        new CreateLeagueCommand(jwt.getSubject(), request.numberOfPlayers(), request.gamesToPlay(),
+        new CreateLeagueCommand(jwt.getSubject(), request.numberOfPlayers(), request.setsToPlay(),
             request.visibility()));
 
     return ResponseEntity.ok(CreateLeagueResponse.from(dto));

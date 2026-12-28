@@ -29,7 +29,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
   private final PlayerId playerTwoId;
   private final boolean playerOneIsBot;
   private final boolean playerTwoIsBot;
-  private final int gamesToWin;
+  private final int setsToWin;
   private final Instant expiresAt;
   private RematchPlayerChoice playerOneChoice;
   private RematchPlayerChoice playerTwoChoice;
@@ -38,7 +38,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
 
   private RematchSession(final RematchSessionId id, final MatchId originMatchId,
       final PlayerId playerOneId, final PlayerId playerTwoId, final boolean playerOneIsBot,
-      final boolean playerTwoIsBot, final int gamesToWin, final Instant expiresAt,
+      final boolean playerTwoIsBot, final int setsToWin, final Instant expiresAt,
       final RematchPlayerChoice playerOneChoice, final RematchPlayerChoice playerTwoChoice,
       final RematchSessionStatus status, final MatchId resultMatchId) {
 
@@ -48,7 +48,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
     this.playerTwoId = Objects.requireNonNull(playerTwoId);
     this.playerOneIsBot = playerOneIsBot;
     this.playerTwoIsBot = playerTwoIsBot;
-    this.gamesToWin = gamesToWin;
+    this.setsToWin = setsToWin;
     this.expiresAt = Objects.requireNonNull(expiresAt);
     this.playerOneChoice = Objects.requireNonNull(playerOneChoice);
     this.playerTwoChoice = Objects.requireNonNull(playerTwoChoice);
@@ -57,7 +57,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
   }
 
   public static RematchSession open(final MatchId originMatchId, final PlayerId playerOneId,
-      final PlayerId playerTwoId, final int gamesToWin, final boolean playerOneIsBot,
+      final PlayerId playerTwoId, final int setsToWin, final boolean playerOneIsBot,
       final boolean playerTwoIsBot, final Instant now, final Duration ttl) {
 
     final var id = RematchSessionId.generate();
@@ -67,7 +67,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
     final var p2Choice =
         playerTwoIsBot ? RematchPlayerChoice.WANTS_REMATCH : RematchPlayerChoice.UNDECIDED;
     final var session = new RematchSession(id, originMatchId, playerOneId, playerTwoId,
-        playerOneIsBot, playerTwoIsBot, gamesToWin, expiresAt, p1Choice, p2Choice,
+        playerOneIsBot, playerTwoIsBot, setsToWin, expiresAt, p1Choice, p2Choice,
         RematchSessionStatus.OPEN, null);
     session.addDomainEvent(
         new RematchSessionOpenedEvent(id, originMatchId, playerOneId, playerTwoId, expiresAt,
@@ -85,12 +85,12 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
 
   public static RematchSession reconstruct(final RematchSessionId id, final MatchId originMatchId,
       final PlayerId playerOneId, final PlayerId playerTwoId, final boolean playerOneIsBot,
-      final boolean playerTwoIsBot, final int gamesToWin, final Instant expiresAt,
+      final boolean playerTwoIsBot, final int setsToWin, final Instant expiresAt,
       final RematchPlayerChoice playerOneChoice, final RematchPlayerChoice playerTwoChoice,
       final RematchSessionStatus status, final MatchId resultMatchId) {
 
     return new RematchSession(id, originMatchId, playerOneId, playerTwoId, playerOneIsBot,
-        playerTwoIsBot, gamesToWin, expiresAt, playerOneChoice, playerTwoChoice, status,
+        playerTwoIsBot, setsToWin, expiresAt, playerOneChoice, playerTwoChoice, status,
         resultMatchId);
   }
 
@@ -124,7 +124,7 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
       status = RematchSessionStatus.CONFIRMED;
       addDomainEvent(
           new RematchSessionConfirmedEvent(id, originMatchId, newMatchId, playerTwoId, playerOneId,
-              gamesToWin));
+              setsToWin));
     }
   }
 
@@ -234,9 +234,9 @@ public final class RematchSession extends AggregateBase<RematchSessionId> {
     return playerTwoIsBot;
   }
 
-  public int getGamesToWin() {
+  public int getSetsToWin() {
 
-    return gamesToWin;
+    return setsToWin;
   }
 
   public Instant getExpiresAt() {

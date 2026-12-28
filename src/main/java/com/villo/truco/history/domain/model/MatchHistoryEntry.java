@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 public record MatchHistoryEntry(MatchId matchId, PlayerId opponentId, MatchOutcome outcome,
-                                MatchEndReason endReason, int ownGamesWon, int opponentGamesWon,
+                                MatchEndReason endReason, int ownSetsWon, int opponentSetsWon,
                                 Instant endedAt) {
 
   public MatchHistoryEntry {

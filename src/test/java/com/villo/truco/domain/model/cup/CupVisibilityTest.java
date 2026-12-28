@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.villo.truco.domain.model.cup.events.CupStartedEvent;
 import com.villo.truco.domain.model.cup.events.PublicCupLobbyOpenedEvent;
 import com.villo.truco.domain.model.cup.valueobjects.CupStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +20,8 @@ class CupVisibilityTest {
 
     final var creator = PlayerId.generate();
 
-    final var publicCup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PUBLIC);
-    final var privateCup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var publicCup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PUBLIC);
+    final var privateCup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PRIVATE);
 
     assertThat(publicCup.getJoinCode()).isNotNull();
     assertThat(privateCup.getJoinCode()).isNotNull();
@@ -40,7 +40,7 @@ class CupVisibilityTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PRIVATE);
 
     assertThat(cup.join(p2)).isEmpty();
     assertThat(cup.join(p3)).isEmpty();
@@ -60,7 +60,7 @@ class CupVisibilityTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(creator, 4, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var cup = Cup.create(creator, 4, SetsToPlay.of(3), Visibility.PUBLIC);
 
     final var firstJoin = cup.join(p2);
     final var secondJoin = cup.join(p3);
@@ -79,7 +79,7 @@ class CupVisibilityTest {
   @DisplayName("el lobby publico abierto depende solo del estado del agregado")
   void publicLobbyOpenDependsOnlyOnAggregateState() {
 
-    final var cup = Cup.create(PlayerId.generate(), 4, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var cup = Cup.create(PlayerId.generate(), 4, SetsToPlay.of(3), Visibility.PUBLIC);
 
     assertThat(cup.isPublicLobbyOpen()).isTrue();
 

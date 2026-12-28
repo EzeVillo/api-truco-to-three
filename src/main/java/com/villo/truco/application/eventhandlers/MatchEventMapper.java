@@ -7,8 +7,8 @@ import com.villo.truco.domain.model.match.events.CardPlayedEvent;
 import com.villo.truco.domain.model.match.events.EnvidoCalledEvent;
 import com.villo.truco.domain.model.match.events.EnvidoResolvedEvent;
 import com.villo.truco.domain.model.match.events.FoldedEvent;
-import com.villo.truco.domain.model.match.events.GameScoreChangedEvent;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetScoreChangedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.HandDealtEvent;
 import com.villo.truco.domain.model.match.events.HandResolvedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
@@ -124,16 +124,16 @@ public final class MatchEventMapper {
     return Map.of("winnerSeat", event.getWinnerSeat().name());
   }
 
-  private static Map<String, Object> mapGameStarted(final GameStartedEvent event) {
+  private static Map<String, Object> mapSetStarted(final SetStartedEvent event) {
 
-    return Map.of("gameNumber", event.getGameNumber());
+    return Map.of("setNumber", event.getSetNumber());
   }
 
-  private static Map<String, Object> mapGameScoreChanged(final GameScoreChangedEvent event) {
+  private static Map<String, Object> mapSetScoreChanged(final SetScoreChangedEvent event) {
 
     final var map = new LinkedHashMap<String, Object>();
-    map.put("gamesWonPlayerOne", event.getGamesWonPlayerOne());
-    map.put("gamesWonPlayerTwo", event.getGamesWonPlayerTwo());
+    map.put("setsWonPlayerOne", event.getSetsWonPlayerOne());
+    map.put("setsWonPlayerTwo", event.getSetsWonPlayerTwo());
     return map;
   }
 
@@ -141,8 +141,8 @@ public final class MatchEventMapper {
 
     final var map = new LinkedHashMap<String, Object>();
     map.put("winnerSeat", event.getWinnerSeat().name());
-    map.put("gamesWonPlayerOne", event.getGamesWonPlayerOne());
-    map.put("gamesWonPlayerTwo", event.getGamesWonPlayerTwo());
+    map.put("setsWonPlayerOne", event.getSetsWonPlayerOne());
+    map.put("setsWonPlayerTwo", event.getSetsWonPlayerTwo());
     return map;
   }
 
@@ -204,8 +204,8 @@ public final class MatchEventMapper {
     final var map = new LinkedHashMap<String, Object>();
     map.put("winnerSeat", event.getWinnerSeat().name());
     map.put("abandonerSeat", event.getAbandonerSeat().name());
-    map.put("gamesWonPlayerOne", event.getGamesWonPlayerOne());
-    map.put("gamesWonPlayerTwo", event.getGamesWonPlayerTwo());
+    map.put("setsWonPlayerOne", event.getSetsWonPlayerOne());
+    map.put("setsWonPlayerTwo", event.getSetsWonPlayerTwo());
     return map;
   }
 
@@ -216,8 +216,8 @@ public final class MatchEventMapper {
     map.put("loserSeat",
         event.getWinnerSeat() == PlayerSeat.PLAYER_ONE ? PlayerSeat.PLAYER_TWO.name()
             : PlayerSeat.PLAYER_ONE.name());
-    map.put("gamesWonPlayerOne", event.getGamesWonPlayerOne());
-    map.put("gamesWonPlayerTwo", event.getGamesWonPlayerTwo());
+    map.put("setsWonPlayerOne", event.getSetsWonPlayerOne());
+    map.put("setsWonPlayerTwo", event.getSetsWonPlayerTwo());
     return map;
   }
 
@@ -249,8 +249,8 @@ public final class MatchEventMapper {
       case ScoreChangedEvent e -> mapScoreChanged(e);
       case RoundStartedEvent e -> mapRoundStarted(e);
       case RoundEndedEvent e -> mapRoundEnded(e);
-      case GameStartedEvent e -> mapGameStarted(e);
-      case GameScoreChangedEvent e -> mapGameScoreChanged(e);
+      case SetStartedEvent e -> mapSetStarted(e);
+      case SetScoreChangedEvent e -> mapSetScoreChanged(e);
       case MatchAbandonedEvent e -> mapMatchAbandoned(e);
       case MatchCancelledEvent e -> Map.of();
       case MatchPlayerLeftEvent e -> Map.of("leaverSeat", e.getLeaverSeat().name());

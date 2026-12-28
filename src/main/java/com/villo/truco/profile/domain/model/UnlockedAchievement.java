@@ -5,15 +5,15 @@ import java.time.Instant;
 import java.util.Objects;
 
 public record UnlockedAchievement(AchievementCode achievementCode, Instant unlockedAt,
-                                  MatchId matchId, int gameNumber) {
+                                  MatchId matchId, int setNumber) {
 
   public UnlockedAchievement {
 
     Objects.requireNonNull(achievementCode, "achievementCode cannot be null");
     Objects.requireNonNull(unlockedAt, "unlockedAt cannot be null");
     Objects.requireNonNull(matchId, "matchId cannot be null");
-    if (gameNumber <= 0) {
-      throw new IllegalArgumentException("gameNumber must be positive");
+    if (setNumber <= 0) {
+      throw new IllegalArgumentException("setNumber must be positive");
     }
   }
 

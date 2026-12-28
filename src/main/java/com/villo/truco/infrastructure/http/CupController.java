@@ -72,11 +72,11 @@ public class CupController {
   public ResponseEntity<CreateCupResponse> createCup(
       @Valid @RequestBody final CreateCupRequest request, @AuthenticationPrincipal final Jwt jwt) {
 
-    LOGGER.info("HTTP createCup requested: numberOfPlayers={}, gamesToPlay={}",
-        request.numberOfPlayers(), request.gamesToPlay());
+    LOGGER.info("HTTP createCup requested: numberOfPlayers={}, setsToPlay={}",
+        request.numberOfPlayers(), request.setsToPlay());
 
     final var dto = this.createCup.handle(
-        new CreateCupCommand(jwt.getSubject(), request.numberOfPlayers(), request.gamesToPlay(),
+        new CreateCupCommand(jwt.getSubject(), request.numberOfPlayers(), request.setsToPlay(),
             request.visibility()));
 
     return ResponseEntity.ok(CreateCupResponse.from(dto));

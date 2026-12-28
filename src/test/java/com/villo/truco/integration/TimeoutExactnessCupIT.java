@@ -54,7 +54,7 @@ class TimeoutExactnessCupIT {
     final var pastActivityAt = Timestamp.from(Instant.now().minusSeconds(3));
 
     jdbcTemplate.update(
-        "INSERT INTO cups (id, number_of_players, games_to_play, join_code, visibility, status, "
+        "INSERT INTO cups (id, number_of_players, sets_to_play, join_code, visibility, status, "
             + "last_activity_at, version) "
             + "VALUES (?, 4, 3, ?, 'PRIVATE', 'WAITING_FOR_PLAYERS', ?, 0)", cupId,
         "CUP-" + cupId.toString().substring(0, 6), pastActivityAt);

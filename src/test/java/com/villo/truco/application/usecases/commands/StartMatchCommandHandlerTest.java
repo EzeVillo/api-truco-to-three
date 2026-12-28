@@ -21,7 +21,7 @@ import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -271,7 +271,7 @@ class StartMatchCommandHandlerTest {
   @DisplayName("lanza MatchNotFullException cuando playerTwo no se unió")
   void throwsMatchNotFullExceptionWhenPlayerTwoIsAbsent() {
 
-    final var match = Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+    final var match = Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
         Visibility.PRIVATE);
     final var savedMatch = new AtomicReference<Match>();
     final var publishedEvents = new ArrayList<MatchDomainEvent>();

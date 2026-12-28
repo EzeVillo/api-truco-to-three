@@ -9,7 +9,7 @@ import com.villo.truco.domain.model.league.events.LeaguePlayerForfeitedEvent;
 import com.villo.truco.domain.model.league.exceptions.PlayerNotInLeagueException;
 import com.villo.truco.domain.model.league.valueobjects.FixtureStatus;
 import com.villo.truco.domain.model.league.valueobjects.LeagueStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -32,7 +32,7 @@ class LeagueTest {
 
   private static League createStartedLeague(final PlayerId... players) {
 
-    final var league = League.create(players[0], players.length, GamesToPlay.of(3),
+    final var league = League.create(players[0], players.length, SetsToPlay.of(3),
         Visibility.PRIVATE);
     for (int i = 1; i < players.length; i++) {
       league.join(players[i]);

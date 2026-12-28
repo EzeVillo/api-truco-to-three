@@ -13,14 +13,14 @@ public record MatchHistoryEntryResponse(
         "LOST"}, example = "WON") String outcome,
     @Schema(description = "Cómo terminó la partida", allowableValues = {"FINISHED", "ABANDONED",
         "FORFEITED"}, example = "FINISHED") String endReason,
-    @Schema(description = "Juegos ganados por el jugador", example = "3") int ownGamesWon,
-    @Schema(description = "Juegos ganados por el rival", example = "1") int opponentGamesWon,
+    @Schema(description = "Juegos ganados por el jugador", example = "3") int ownSetsWon,
+    @Schema(description = "Juegos ganados por el rival", example = "1") int opponentSetsWon,
     @Schema(description = "Fecha de fin (epoch millis)", example = "1772768158123") long endedAt) {
 
   public static MatchHistoryEntryResponse from(final MatchHistoryEntryDTO dto) {
 
     return new MatchHistoryEntryResponse(dto.matchId(), dto.opponentName(), dto.opponentIsBot(),
-        dto.outcome(), dto.endReason(), dto.ownGamesWon(), dto.opponentGamesWon(), dto.endedAt());
+        dto.outcome(), dto.endReason(), dto.ownSetsWon(), dto.opponentSetsWon(), dto.endedAt());
   }
 
 }

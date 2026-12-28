@@ -249,7 +249,7 @@ class CreateMatchCommandHandlerTest {
   };
 
   @Test
-  @DisplayName("crea partida con gamesToPlay valido")
+  @DisplayName("crea partida con setsToPlay valido")
   void createsMatch() {
 
     final var savedMatch = new AtomicReference<Match>();
@@ -278,8 +278,8 @@ class CreateMatchCommandHandlerTest {
   }
 
   @Test
-  @DisplayName("falla si gamesToPlay no es 1, 3 o 5")
-  void failsWhenGamesToPlayIsInvalid() {
+  @DisplayName("falla si setsToPlay no es 1, 3 o 5")
+  void failsWhenSetsToPlayIsInvalid() {
 
     final var savedMatch = new AtomicReference<Match>();
     final MatchRepository repository = new MatchRepository() {

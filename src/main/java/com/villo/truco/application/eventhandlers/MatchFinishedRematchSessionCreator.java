@@ -65,7 +65,7 @@ public final class MatchFinishedRematchSessionCreator implements
       return;
     }
 
-    final var gamesToWin = (match.getGamesToPlay() + 1) / 2;
+    final var setsToWin = (match.getSetsToPlay() + 1) / 2;
     final var playerOneId = finished.getPlayerOne();
     final var playerTwoId = finished.getPlayerTwo();
 
@@ -77,7 +77,7 @@ public final class MatchFinishedRematchSessionCreator implements
     final var playerOneIsBot = botRegistry.isBot(playerOneId);
     final var playerTwoIsBot = botRegistry.isBot(playerTwoId);
 
-    final var session = RematchSession.open(matchId, playerOneId, playerTwoId, gamesToWin,
+    final var session = RematchSession.open(matchId, playerOneId, playerTwoId, setsToWin,
         playerOneIsBot, playerTwoIsBot, clock.instant(), rematchDuration);
 
     rematchSessionRepository.save(session);

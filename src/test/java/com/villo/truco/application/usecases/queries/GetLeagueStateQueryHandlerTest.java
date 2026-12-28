@@ -13,7 +13,7 @@ import com.villo.truco.domain.model.league.valueobjects.LeagueId;
 import com.villo.truco.domain.ports.LeagueQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -40,7 +40,7 @@ class GetLeagueStateQueryHandlerTest {
 
     this.creator = PlayerId.generate();
     this.participant = PlayerId.generate();
-    this.league = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    this.league = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     this.league.join(participant);
 
     final LeagueQueryRepository queryRepo = new LeagueQueryRepository() {

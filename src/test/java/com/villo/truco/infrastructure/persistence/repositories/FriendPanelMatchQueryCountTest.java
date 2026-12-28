@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.MatchQueryRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import com.villo.truco.infrastructure.persistence.mappers.MatchMapper;
@@ -47,7 +47,7 @@ class FriendPanelMatchQueryCountTest {
       final var player = PlayerId.generate();
       players.add(player);
       this.springDataMatchRepository.save(this.matchMapper.toEntity(
-          Match.create(player, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+          Match.create(player, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
               Visibility.PRIVATE)));
     }
 

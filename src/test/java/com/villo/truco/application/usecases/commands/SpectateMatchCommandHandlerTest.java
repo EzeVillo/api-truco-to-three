@@ -28,7 +28,7 @@ import com.villo.truco.domain.ports.LeagueQueryRepository;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -192,7 +192,7 @@ class SpectateMatchCommandHandlerTest {
       public Optional<League> findByMatchId(final MatchId id) {
 
         if (id.equals(matchId)) {
-          final var league = League.create(participants[0], participants.length, GamesToPlay.of(3),
+          final var league = League.create(participants[0], participants.length, SetsToPlay.of(3),
               Visibility.PRIVATE);
           for (int i = 1; i < participants.length; i++) {
             league.join(participants[i]);
@@ -372,7 +372,7 @@ class SpectateMatchCommandHandlerTest {
     this.playerTwo = PlayerId.generate();
     this.spectator = PlayerId.generate();
     this.match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     this.match.startMatch(playerOne);
     this.match.startMatch(playerTwo);
 
@@ -435,7 +435,7 @@ class SpectateMatchCommandHandlerTest {
   void failsWhenMatchNotInProgress() {
 
     final var readyMatch = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     final var matchRepo = stubMatchRepo(readyMatch);
     final var h = new SpectateMatchCommandHandler(matchRepo, this.repository,
         new SpectatingEligibilityPolicy((matchId, playerId) -> true, (match, spectatorId) -> false,

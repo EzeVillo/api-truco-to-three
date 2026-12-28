@@ -13,20 +13,20 @@ public final class AchievementUnlocked extends DomainEventBase {
   private final AchievementCode achievementCode;
   private final Instant unlockedAt;
   private final MatchId matchId;
-  private final int gameNumber;
+  private final int setNumber;
 
   public AchievementUnlocked(final PlayerId playerId, final AchievementCode achievementCode,
-      final Instant unlockedAt, final MatchId matchId, final int gameNumber) {
+      final Instant unlockedAt, final MatchId matchId, final int setNumber) {
 
     super("ACHIEVEMENT_UNLOCKED");
     this.playerId = Objects.requireNonNull(playerId);
     this.achievementCode = Objects.requireNonNull(achievementCode);
     this.unlockedAt = Objects.requireNonNull(unlockedAt);
     this.matchId = Objects.requireNonNull(matchId);
-    if (gameNumber <= 0) {
-      throw new IllegalArgumentException("gameNumber must be positive");
+    if (setNumber <= 0) {
+      throw new IllegalArgumentException("setNumber must be positive");
     }
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public PlayerId getPlayerId() {
@@ -49,9 +49,9 @@ public final class AchievementUnlocked extends DomainEventBase {
     return this.matchId;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
 }

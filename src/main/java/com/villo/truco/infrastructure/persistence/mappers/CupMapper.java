@@ -9,7 +9,7 @@ import com.villo.truco.domain.model.cup.valueobjects.BoutId;
 import com.villo.truco.domain.model.cup.valueobjects.BoutStatus;
 import com.villo.truco.domain.model.cup.valueobjects.CupId;
 import com.villo.truco.domain.model.cup.valueobjects.CupStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.JoinCode;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
@@ -32,7 +32,7 @@ public class CupMapper {
 
     entity.setId(snapshot.id().value());
     entity.setNumberOfPlayers(snapshot.numberOfPlayers());
-    entity.setGamesToPlay(snapshot.gamesToPlay().value());
+    entity.setSetsToPlay(snapshot.setsToPlay().value());
     entity.setJoinCode(snapshot.joinCode().value());
     entity.setVisibility(snapshot.visibility().name());
     entity.setStatus(snapshot.status().name());
@@ -86,7 +86,7 @@ public class CupMapper {
 
     final var snapshot = new CupSnapshot(new CupId(entity.getId()), new ArrayList<>(participants),
         bouts, forfeitedPlayers, entity.getNumberOfPlayers(),
-        GamesToPlay.of(entity.getGamesToPlay()), Visibility.valueOf(entity.getVisibility()),
+        SetsToPlay.of(entity.getSetsToPlay()), Visibility.valueOf(entity.getVisibility()),
         JoinCode.of(entity.getJoinCode()), CupStatus.valueOf(entity.getStatus()), champion,
         entity.getLastActivityAt());
 

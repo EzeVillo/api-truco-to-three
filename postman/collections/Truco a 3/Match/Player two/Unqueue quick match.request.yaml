@@ -3,5 +3,5 @@ url: "{{URL_BASE_TRUCO_HTTP}}/matches/quick"
 method: DELETE
 body:
   type: json
-  content: "{\r\n  \"gamesToPlay\": 3\r\n}"
+  content: "{\r\n  \"setsToPlay\": 3\r\n}"
 order: 3211

@@ -54,9 +54,9 @@ class BotVsBotReleaseIT {
     final var owner = PlayerId.generate();
     final var token = this.tokenIssuer.issueForUser(owner).value();
 
-    // gamesToPlay=1: la serie es la más corta posible, así se termina con menos requests.
+    // setsToPlay=1: la serie es la más corta posible, así se termina con menos requests.
     final var createResponse = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":1}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":1}",
         token);
     assertThat(createResponse.statusCode()).isEqualTo(200);
     final var matchId = this.readJson(createResponse.body()).get("matchId").toString();
@@ -82,7 +82,7 @@ class BotVsBotReleaseIT {
     assertThat(presence.get("busy")).isEqualTo(Boolean.FALSE);
 
     final var newMatch = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":1}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":1}",
         token);
     assertThat(newMatch.statusCode()).isEqualTo(200);
   }

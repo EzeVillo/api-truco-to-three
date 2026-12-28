@@ -57,7 +57,7 @@ class RematchSessionTest {
       assertThat(session.getPlayerTwoChoice()).isEqualTo(RematchPlayerChoice.UNDECIDED);
       assertThat(session.getPlayerOneId()).isEqualTo(playerOne);
       assertThat(session.getPlayerTwoId()).isEqualTo(playerTwo);
-      assertThat(session.getGamesToWin()).isEqualTo(2);
+      assertThat(session.getSetsToWin()).isEqualTo(2);
     }
 
     @Test

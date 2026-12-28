@@ -56,7 +56,7 @@ class BotVsBotOccupancyIT {
     final var token = this.tokenIssuer.issueForUser(owner).value();
 
     final var createResponse = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":5}",
         token);
     assertThat(createResponse.statusCode()).isEqualTo(200);
     final var matchId = (String) this.readJson(createResponse.body()).get("matchId");
@@ -81,17 +81,17 @@ class BotVsBotOccupancyIT {
     final var token = this.tokenIssuer.issueForUser(owner).value();
 
     final var first = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_TWO + "\",\"setsToPlay\":5}",
         token);
     assertThat(first.statusCode()).isEqualTo(200);
 
     final var anotherBotVsBot = this.post("/api/matches/bot-vs-bot",
-        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_THREE + "\",\"gamesToPlay\":5}",
+        "{\"botOneId\":\"" + BOT_ONE + "\",\"botTwoId\":\"" + BOT_THREE + "\",\"setsToPlay\":5}",
         token);
     assertThat(anotherBotVsBot.statusCode()).isEqualTo(422);
 
     final var normalBotMatch = this.post("/api/matches/bot",
-        "{\"gamesToPlay\":3,\"botId\":\"" + BOT_THREE + "\"}", token);
+        "{\"setsToPlay\":3,\"botId\":\"" + BOT_THREE + "\"}", token);
     assertThat(normalBotMatch.statusCode()).isEqualTo(422);
   }
 

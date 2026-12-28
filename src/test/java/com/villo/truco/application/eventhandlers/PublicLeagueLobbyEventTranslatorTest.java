@@ -12,7 +12,7 @@ import com.villo.truco.domain.model.league.valueobjects.LeagueId;
 import com.villo.truco.domain.ports.LeagueQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -35,7 +35,7 @@ class PublicLeagueLobbyEventTranslatorTest {
 
     final var creator = PlayerId.generate();
     final var joiner = PlayerId.generate();
-    final var league = League.create(creator, 4, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var league = League.create(creator, 4, SetsToPlay.of(3), Visibility.PUBLIC);
     league.join(joiner);
 
     final var queryRepository = repositoryReturning(league);
@@ -61,7 +61,7 @@ class PublicLeagueLobbyEventTranslatorTest {
     final var creator = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(creator, 3, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var league = League.create(creator, 3, SetsToPlay.of(3), Visibility.PUBLIC);
     league.join(p2);
     league.join(p3);
 
