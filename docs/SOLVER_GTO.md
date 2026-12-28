@@ -76,10 +76,17 @@ negativo.
 > incluso con la solución exacta. Las explotabilidades de las corridas de 2026-07 no son comparables
 > con las actuales. El cálculo viejo quedó como `clairvoyantAdvantage`, solo para contrastar.
 
-**Memoria**: `InfosetTable` guarda cada infoset en unos 60 bytes (clave de 64 bits + `float`), contra
-unos 250 del `HashMap` anterior. Cada subjuego se **exporta y se descarta** al resolverse, y
-`solver.maxNodesPerState` (default 6M) frena la creación de infosets: desde ahí los nuevos se juegan
-uniforme y los existentes se siguen refinando.
+**Memoria**: `InfosetTable` guarda cada infoset en unos 60 bytes. Dos mecanismos evitan que se llene de
+situaciones que no sirven:
+
+- **Poda por arrepentimiento**: una acción que la estrategia no juega y viene muy mal se saltea el 95 %
+  de las veces, así no se crean casilleros debajo. El 5 % restante permite recuperarla.
+- **Limpieza**: al 98 % de `solver.maxNodesPerState` se borran los infosets sin visitas, a los que su
+  dueño nunca llega con su propia estrategia. Su promedio era uniforme, así que la política no cambia.
+  Si no alcanza, la limpieza siguiente exige una visita más, y ahí sí se pierden situaciones raras.
+
+Sin esto, 2-0 llenaba la tabla y dejaba de aprender: ε̂=0,111 con 75M de infosets. Con esto, 0,058 con
+14M, y agrandar la tabla a 36M no lo mejoró.
 
 ## Arquitectura
 
@@ -160,29 +167,12 @@ El checkpoint es **por marcador** (`V.a-b` + `I.a-b` = con cuántas iteraciones 
 
 Respetá el orden (nivel 4 → 0): cada marcador hereda como terminales los valores checkpointeados de
 sus sucesores, así que estos tienen que estar bien convergidos antes. Mirá `explotabilidad≥ε̂` en
-`corrida.log` después de cada uno. El tope de nodos es **por marcador**: en un lote en paralelo se
-reparte la memoria. Los comandos de abajo son los de julio; con la tabla compacta, 1-2 llegó a
-ε̂ ≈ 0,035 con 5M de iteraciones, 32M de nodos y 2,3 GB de heap (ver resultados).
+`corrida.log` después de cada uno. El tope de nodos es **por marcador**:
+un lote de tres con 15M cada uno entra en 4 GB.
 
 ```bash
-# Nivel 4 — la base de todo
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-
-# Nivel 3
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-
-# Nivel 2
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=2,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,2 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-
-# Nivel 1
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=1,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,1 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
-
-# Nivel 0 — el game entero, el árbol más pesado
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true -Dsolver.only=0,0 -Dsolver.iterations=100000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=25000000 -PsolverHeap=10g
+# Un comando por nivel, en este orden: 2,2 | 2,1;1,2 | 2,0;1,1;0,2 | 1,0;0,1 | 0,0
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true "-Dsolver.only=2,0;1,1;0,2" -Dsolver.iterations=40000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=15000000 -Dsolver.brDeals=8000 -Dsolver.brRollouts=200 -PsolverHeap=4g
 ```
 
 Heap: calculá unos 60 bytes por nodo más margen (32M de nodos ocuparon 2 GB).
@@ -214,30 +204,25 @@ El valor pasó de V(1,2)=0,547 a ≈0,51. En la última fila la tabla llegó al 
 
 ## Resultados: los 9 marcadores (2026-12-27)
 
-`V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b); ε̂ con error ~0,01. Corridas de 6M
-de iteraciones y 40M de infosets (3M en 2-2), salvo 2-0, 0-1 y 0-0: 12M y 75M, con
-`-XX:+UseParallelGC -Xmn300m -Xmx5300m`.
+`V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b). 40M de iteraciones y tope de 15M de
+infosets por marcador; unos 35 minutos en total con 4 GB. Error de muestreo de ε̂: ~0,008.
 
 | Marcador | V | ε̂ | | Marcador | V | ε̂ | | Marcador | V | ε̂ |
 |---|---:|---:|---|---|---:|---:|---|---|---:|---:|
-| 0-0 | 0,530 | 0,017 | | 0-1 | 0,502 | 0,008 | | 0-2 | 0,331 | 0,042 |
-| 1-0 | 0,501 | 0,016 | | 1-1 | 0,381 | 0,012 | | 1-2 | 0,516 | 0,042 |
-| 2-0 | 0,304 | **0,111** | | 2-1 | 0,497 | 0,018 | | 2-2 | 0,750 | 0,000 |
+| 0-0 | 0,526 | 0,005 | | 0-1 | 0,506 | 0,002 | | 0-2 | 0,337 | 0,001 |
+| 1-0 | 0,506 | 0,001 | | 1-1 | 0,377 | 0,001 | | 1-2 | 0,522 | 0,004 |
+| 2-0 | 0,326 | 0,021 | | 2-1 | 0,494 | 0,001 | | 2-2 | 0,750 | 0,006 |
 
-**2-0 es el único sin converger**: 0,171 con 40M de infosets y 0,111 con 75M. Con la tabla llena, más
-iteraciones casi no ayudan: lo limita la memoria. 0-1 y 0-0 usan su valor, así que heredan esa duda
-aunque su ε̂ sea chico (ε̂ supone correctos los marcadores siguientes).
-
-- **Ir 2-0 arriba, siendo mano, es malo, pero sin número confiable.** El ~30 % sale del marcador que
-  no convergió: contra la estrategia «envido y después truco» el mano llegó a ~46 %.
-- **Ir 2-0 arriba, siendo pie, no es malo.** Tiene un piso del 49,7 % que no depende del rival:
-  rechazar todo envido; a un truco, QYMVAM con el rival en 0 o no querer con el rival en 1 (las dos
-  llevan a 2-2 siendo mano, 75 %); y si el rival juega callado, irse al mazo (2-1 siendo mano,
-  49,7 %). Jugando la mano en vez de irse, ~58 % contra el mejor rival hallado; el solver da ~67 %.
+- **Ir 2-0 arriba depende de quién es mano**: el que tiene 2 gana ~33 % si es mano y ~66 % si es pie.
+  El pie tiene un piso de ~49 % que no depende del rival: rechazar todo envido; a un truco, QYMVAM con
+  el rival en 0 o no querer con el rival en 1 (las dos llevan a 2-2 siendo mano, 75 %); y si el rival
+  juega callado, irse al mazo (2-1 siendo mano).
 - **En 1-1 conviene ser pie** (~62 %); en 2-2, mano (75 %).
-- **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~43 %
-  de las veces cuando puede matar la carta y ~59 % cuando no: regala 1 punto pero pasa a ser mano
-  0-1, que vale 0,502, contra 0,470 que vale ser pie en 0-0. Hereda la duda del 2-0.
+- **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~46 % de
+  las veces cuando puede matar la carta y ~68 % cuando no: regala 1 punto pero pasa a ser mano 0-1, que
+  vale 0,506, contra 0,474 que vale ser pie en 0-0.
+- **Cantos casi automáticos del mano**: en 1-0 abre con truco ~99 % y en 0-1 con real envido ~94 %, con
+  cualquier mano.
 
 ## Resultados de referencia (30k base, 2026-07-03, versión anterior)
 
