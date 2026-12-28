@@ -60,7 +60,8 @@ Operación, umbrales y rollback: [Producción](docs/PRODUCCION.md).
   cantar/responder envido, fold, abandono, consulta de estado del jugador y consulta de estado
   para espectador registrado.
 - Bots:
-  catalogo de personalidades y creacion de match listo para jugar. Tambien partidas **bot vs bot**
+  catalogo de personalidades y creacion de match listo para jugar. Cada bot mezcla su personalidad
+  con el solver en una proporcion propia (`docs/decisiones/bot-solver.md`). Tambien partidas **bot vs bot**
   (`POST /api/matches/bot-vs-bot`): dos bots que **no avanzan solos** —el creador dispara cada
   jugada con `POST /api/matches/bot-vs-bot/{matchId}/advance`—, queda ocupado por autoria (busy
 - total hasta que termine) y es el unico que puede espectarlas viendo las cartas de ambos.
@@ -253,6 +254,7 @@ Valores por defecto definidos en `application.yaml`:
 - `TRUCO_DB_USER=truco`
 - `TRUCO_DB_PASSWORD=truco`
 - `TRUCO_JWT_SECRET=truco-local-dev-secret-key-32-bytes`
+- `TRUCO_SOLVER_BOOK=solver.bin` (libro del solver; si falta, los bots juegan sin él)
 - `TRUCO_JWT_ISSUER=truco-api`
 - `TRUCO_JWT_AUDIENCE=truco-clients`
 - `TRUCO_USER_ACCESS_TOKEN_EXPIRATION_SECONDS=900`
@@ -504,7 +506,7 @@ El proyecto se compila a binario nativo con Spring AOT:
   agregados futuros quedan cubiertos sin tocar nada.
 - Build local (sin gastar pipeline): `docker build -f Dockerfile.local -t
   truco-local .` y correrlo apuntando al Postgres de `docker compose`.
-- `Dockerfile` empaqueta el binario ya compilado por el workflow.
+- `Dockerfile` empaqueta el binario ya compilado por el workflow y el libro del solver.
 
 ## Notas
 

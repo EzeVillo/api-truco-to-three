@@ -11,6 +11,7 @@ import com.villo.truco.application.exceptions.BotNotFoundException;
 import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.model.match.exceptions.PlayerAlreadyInActiveMatchException;
 import com.villo.truco.domain.model.match.exceptions.SamePlayerMatchException;
@@ -37,7 +38,8 @@ class CreateBotVsBotMatchCommandHandlerTest {
 
     final var registry = mock(BotRegistry.class);
     for (final var bot : bots) {
-      final var profile = new BotProfile(bot, "bot", DEFAULT_PERSONALITY);
+      final var profile = new BotProfile(bot, "bot", DEFAULT_PERSONALITY,
+          new SolverShare(0));
       when(registry.isBot(bot)).thenReturn(true);
       when(registry.getProfile(bot)).thenReturn(Optional.of(profile));
     }

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truco a 3 contra el solver</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --hule: #1d4b57;
+    --hule-hondo: #143741;
+    --hule-claro: #2b6270;
+    --hueso: #f3eee2;
+    --hueso-tenue: #b4c8c9;
+    --madera: #e3bd84;
+    --fosforo: #d4452f;
+    --mostaza: #efb32f;
+    --tinta: #14272d;
+    --carta: clamp(66px, 12.5vh, 112px);
+    --titular: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh;
+    color: var(--hueso);
+    background: var(--hule);
+    font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 330px;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--mostaza); outline-offset: 3px; }
+  h1, h2, .jugador strong, .dicho, .accion, #seguir { font-family: var(--titular); font-stretch: 85%; }
+
+  /* Tanteador: cada punto es un fósforo; con tres exactos se cierra el triángulo. */
+  .tanteador {
+    background: var(--hule-hondo);
+    padding: 24px 18px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+  }
+  .jugador { text-align: center; }
+  .jugador strong { display: block; font-size: 24px; font-weight: 600; }
+  .es-mano { display: inline-block; min-height: 24px; color: var(--mostaza); font-size: 15px; }
+  .fosforos { width: 132px; display: block; margin: 6px auto 0; overflow: visible; }
+  .palito { stroke: var(--madera); stroke-width: 6; stroke-linecap: round; }
+  .cabeza { fill: var(--fosforo); }
+  .fosforo { transition: opacity .35s, transform .35s cubic-bezier(.2, .9, .3, 1); }
+  .fosforo.falta { opacity: .13; }
+  .pasado .palito { stroke: #6d6a63; }
+  .pasado .cabeza { fill: #2a2624; }
+  .cuenta { text-align: center; font-size: 15px; color: var(--hueso-tenue); }
+  .cuenta label { display: block; margin-top: 12px; }
+  #nivel { font: inherit; color: var(--hueso); background: var(--hule-claro); border: 0; border-radius: 6px; padding: 6px 8px; max-width: 100%; }
+  .cuenta b { display: block; color: var(--hueso); font: 600 26px/1.2 var(--titular); }
+
+  .mesa {
+    padding: 20px 24px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 14px;
+    justify-items: center;
+    min-width: 0;
+  }
+  .mano-solver, .mano-vos { display: flex; gap: 10px; min-height: calc(var(--carta) * 1.55); }
+  .mano-solver { --carta: clamp(48px, 8.5vh, 78px); }
+  .carta {
+    width: var(--carta); aspect-ratio: 1 / 1.55; display: block; border: 0; padding: 0;
+    background: none; border-radius: 6px;
+  }
+  .carta img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 5px rgb(8 25 30 / .5)); }
+  button.carta { transition: transform .16s; }
+  button.carta:not(:disabled):hover, button.carta:not(:disabled):focus-visible { transform: translateY(-10px); }
+  button.carta:disabled { cursor: default; }
+
+  .bazas { display: flex; gap: clamp(14px, 3vw, 40px); align-items: center; position: relative; }
+  .baza { width: calc(var(--carta) * 1.25); height: calc(var(--carta) * 2.35); position: relative; }
+  .baza .carta { position: absolute; }
+  .baza .de-solver { top: 0; right: 0; }
+  .baza .de-vos { bottom: 0; left: 0; }
+  .baza .pierde img { filter: brightness(.6) saturate(.7); }
+  .baza .gana { z-index: 1; }
+  .baza .recien { animation: caer .22s ease-out; }
+  @keyframes caer { from { transform: translateY(var(--desde)) scale(1.06); opacity: 0; } }
+  .baza.vacia { border: 2px dashed rgb(243 238 226 / .13); border-radius: 10px; }
+
+  .dicho {
+    position: absolute; z-index: 3; left: 50%; translate: -50% 0;
+    background: var(--hueso); color: var(--tinta);
+    font-size: clamp(22px, 3.4vh, 32px); font-weight: 600; line-height: 1.1;
+    padding: 10px 20px 12px; border-radius: 22px; white-space: nowrap;
+    box-shadow: 0 6px 18px rgb(8 25 30 / .45);
+    animation: decir .18s ease-out;
+  }
+  .dicho.solver { top: 4px; border-top-right-radius: 3px; }
+  .dicho.vos { bottom: 4px; border-bottom-left-radius: 3px; }
+  @keyframes decir { from { scale: .8; opacity: 0; } }
+
+  .acciones { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 10px; min-height: 104px; }
+  .accion, #seguir {
+    font-size: 19px; font-weight: 600; padding: 9px 18px 10px; border-radius: 8px;
+    border: 2px solid transparent; background: var(--hule-claro); min-height: 46px;
+  }
+  .accion:hover { background: #377688; }
+  .accion.fuerte, #seguir { background: var(--mostaza); color: var(--tinta); }
+  .accion.fuerte:hover, #seguir:hover { background: #ffc94f; }
+  .accion.irse { background: none; border-color: var(--hule-claro); }
+  .accion.irse:hover { border-color: var(--hueso-tenue); }
+  .estado { width: 100%; text-align: center; color: var(--hueso-tenue); }
+  .estado b { color: var(--hueso); font-weight: 600; }
+  .cierre { width: 100%; text-align: center; }
+  .cierre h1 { font-size: 30px; font-weight: 600; line-height: 1.15; margin-bottom: 10px; }
+
+  .repaso { background: var(--hule-hondo); padding: 22px 20px; overflow-y: auto; max-height: 100dvh; }
+  .repaso header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .repaso h2 { font-size: 22px; font-weight: 600; }
+  .repaso p { color: var(--hueso-tenue); font-size: 15px; }
+  #voces { background: none; border: 0; padding: 4px; color: var(--hueso-tenue); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .repaso ol { list-style: none; padding: 0; }
+  .repaso li { padding: 10px 0; border-top: 1px solid var(--hule-claro); }
+  .repaso li > div:first-child { display: flex; justify-content: space-between; gap: 10px; }
+  .repaso li span { color: var(--hueso-tenue); }
+  .opcion { display: grid; grid-template-columns: minmax(0, 1fr) 84px 42px; gap: 10px; align-items: center; font-size: 14px; color: var(--hueso-tenue); margin-top: 5px; }
+  .opcion.elegida { color: var(--mostaza); font-weight: 600; }
+  .opcion i { height: 7px; border-radius: 4px; background: var(--hule-claro); overflow: hidden; }
+  .opcion i::before { content: ""; display: block; height: 100%; width: var(--p); background: currentColor; border-radius: 4px; }
+  .opcion em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  .nota { font-size: 14px !important; margin-top: 5px; }
+
+  @media (max-width: 1080px) {
+    body { grid-template-columns: 150px minmax(0, 1fr); }
+    .tanteador { padding: 20px 10px; }
+    .fosforos { width: 104px; }
+    .repaso { grid-column: 1 / -1; max-height: none; }
+    .mesa { min-height: 100dvh; }
+  }
+  @media (max-width: 640px) {
+    :root { --carta: clamp(62px, 20vw, 88px); }
+    body { grid-template-columns: minmax(0, 1fr); }
+    .tanteador { flex-direction: row; align-items: center; padding: 10px 14px; gap: 8px; }
+    .tanteador .cuenta { order: 1; }
+    .tanteador .solver { order: 2; }
+    .fosforos { width: 62px; }
+    .jugador strong { font-size: 19px; }
+    .mesa { padding: 12px; min-height: 0; }
+    .mano-solver { --carta: 42px; }
+    .bazas { gap: 10px; }
+    .accion { font-size: 17px; padding: 8px 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+  <aside class="tanteador" aria-label="Tanteador">
+    <div class="jugador solver"><strong>Solver</strong><span class="es-mano"></span><div class="dibujo"></div></div>
+    <div class="cuenta">Sets ganados<b id="sets"></b>
+      <label for="nivel">Rival</label>
+      <select id="nivel"><option value="0">Bot de siempre</option><option value="50">Intermedio</option><option value="80">Difícil</option><option value="100">Solver</option></select>
+    </div>
+    <div class="jugador vos"><div class="dibujo"></div><strong>Vos</strong><span class="es-mano"></span></div>
+  </aside>
+  <main class="mesa">
+    <div class="mano-solver"></div>
+    <div class="bazas"></div>
+    <div class="mano-vos"></div>
+    <div class="acciones" aria-live="polite"></div>
+  </main>
+  <section class="repaso">
+    <header><h2></h2><button id="voces"></button></header>
+    <p id="ayuda"></p>
+    <ol></ol>
+  </section>
+<script>
+const $ = (s) => document.querySelector(s);
+const PAUSA = 1050;
+let conVoces = localStorage.getItem("voces") !== "no";
+let ocupado = false;
+
+const sonido = new Audio();
+function decir(texto) {
+  if (!conVoces) return;
+  sonido.src = `/voces/${texto.toLowerCase().replaceAll(" ", "-")}.mp3`;
+  sonido.play().catch(() => {});
+}
+
+function fosforos(puntos, quien) {
+  const lados = [[14, 100, 60, 20], [66, 20, 112, 100], [106, 110, 20, 110]];
+  const dibujo = lados.map(([x1, y1, x2, y2], i) =>
+    `<g class="fosforo ${i < puntos ? "" : "falta"}"><line class="palito" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle class="cabeza" cx="${x2}" cy="${y2}" r="6.5"/></g>`).join("");
+  const texto = puntos > 3 ? `${quien}: se pasó de 3` : `${quien}: ${puntos} de 3`;
+  return `<svg class="fosforos ${puntos > 3 ? "pasado" : ""}" viewBox="0 6 126 114" role="img" aria-label="${texto}">${dibujo}</svg>`;
+}
+
+const imagen = (c) => `<img src="/cartas/${c.img}.webp" alt="${c.nombre}" draggable="false">`;
+const DORSO = `<div class="carta"><img src="/cartas/dorso.webp" alt="Carta tapada"></div>`;
+
+function mostrar(v) {
+  for (const quien of ["solver", "vos"]) {
+    const lugar = $(`.jugador.${quien}`);
+    lugar.querySelector(".dibujo").innerHTML = fosforos(v.puntos[quien], quien === "vos" ? "Vos" : "Solver");
+    lugar.querySelector(".es-mano").textContent = v.mano === quien ? "Es mano" : "";
+  }
+  $("#sets").textContent = `${v.sets.vos} a ${v.sets.solver}`;
+  $("#sets").title = "Vos a rival";
+  $("#nivel").value = v.nivel;
+
+  const tapadas = v.fin
+    ? v.fin.cartasSolver.filter((c) => !v.mesa.some((b) => b.solver?.id === c.id))
+    : null;
+  $(".mano-solver").innerHTML = tapadas
+    ? tapadas.map((c) => `<div class="carta">${imagen(c)}</div>`).join("")
+    : DORSO.repeat(v.cartasSolver);
+
+  const jugadas = v.mesa.flatMap((b, i) => ["vos", "solver"].filter((q) => b[q]).map((q) => q + i));
+  const ultima = v.paso?.esCarta ? v.paso.quien + (jugadas.filter((j) => j.startsWith(v.paso.quien)).length - 1) : "";
+  $(".bazas").innerHTML = v.mesa.map((b, i) => {
+    const una = (q) => {
+      if (!b[q]) return "";
+      const clase = !b.gana || b.gana === "parda" ? "" : b.gana === q ? "gana" : "pierde";
+      return `<div class="carta de-${q} ${clase} ${q + i === ultima ? "recien" : ""}" style="--desde:${q === "vos" ? "90px" : "-90px"}">${imagen(b[q])}</div>`;
+    };
+    return `<div class="baza ${b.vos || b.solver ? "" : "vacia"}">${una("solver")}${una("vos")}</div>`;
+  }).join("") + (v.paso && !v.paso.esCarta ? `<div class="dicho ${v.paso.quien}">${v.paso.texto}</div>` : "");
+
+  const cartas = new Set(v.acciones.map((a) => a.id));
+  $(".mano-vos").innerHTML = v.cartas.map((c) =>
+    `<button class="carta" data-accion="${c.id}" ${cartas.has(c.id) ? "" : "disabled"} aria-label="Jugar ${c.nombre}">${imagen(c)}</button>`).join("");
+
+  acciones(v);
+  repaso(v);
+}
+
+function acciones(v) {
+  const tantos = v.tantos
+    ? `Tantos: <b>vos ${v.tantos.vos}, solver ${v.tantos.solver}</b>`
+    : v.fin ? `Tantos: vos ${v.tanto}, solver ${v.fin.tantoSolver}` : `Tenés <b>${v.tanto}</b> de tanto`;
+  if (v.fin) {
+    $(".acciones").innerHTML = `<div class="cierre"><h1>${v.fin.titulo}</h1><button id="seguir">${v.fin.setTerminado ? "Jugar otro set" : "Repartir"}</button></div><p class="estado">${tantos}</p>`;
+    return;
+  }
+  const botones = v.acciones.filter((a) => a.id >= 100).map((a) => {
+    const clase = a.texto === "Quiero" ? "fuerte" : /mazo|No quiero/.test(a.texto) ? "irse" : "";
+    return `<button class="accion ${clase}" data-accion="${a.id}">${a.texto}</button>`;
+  }).join("");
+  const turno = v.turno === "vos" ? "Te toca" : "Juega el solver";
+  $(".acciones").innerHTML = `<p class="estado">${turno}. ${tantos}</p>${botones}`;
+}
+
+function repaso(v) {
+  const nombre = (q) => q === "vos" ? "Vos" : "Solver";
+  $(".repaso h2").textContent = v.fin ? "Repaso de la ronda" : "Esta ronda";
+  if (!v.fin) {
+    $("#ayuda").textContent = v.historia.length ? "" : "Al terminar vas a ver qué pensaba el solver y qué habría hecho en tu lugar.";
+    $(".repaso ol").innerHTML = v.historia.map((h) => `<li><div><b>${h.texto}</b><span>${nombre(h.quien)}</span></div></li>`).join("");
+    return;
+  }
+  $("#ayuda").textContent = "Cada barra es cada cuánto el solver haría esa jugada. En amarillo, la que se jugó.";
+  $(".repaso ol").innerHTML = v.fin.repaso.map((d) => {
+    const opciones = d.opciones.filter((o) => o.elegida || o.prob >= .01).sort((a, b) => b.prob - a.prob).map((o) =>
+      `<div class="opcion ${o.elegida ? "elegida" : ""}"><div>${o.texto}</div><i style="--p:${o.prob * 100}%"></i><em>${o.prob > 0 && o.prob < .01 ? "<1" : Math.round(o.prob * 100)} %</em></div>`).join("");
+    const cuerpo = d.origen === "libro" ? opciones
+      : `<p class="nota">${d.origen === "bot" ? "La decidió el bot de siempre, no el solver." : d.origen === "calculada" ? "Situación poco común: calculó la jugada en el momento." : "Situación poco común: no hay porcentajes guardados."}</p>`;
+    return `<li><div><b>${d.texto}</b><span>${nombre(d.quien)}</span></div>${cuerpo}</li>`;
+  }).join("");
+  $(".repaso").scrollTop = 0;
+}
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pedir(ruta, opciones) {
+  const respuesta = await fetch(ruta, opciones);
+  if (!respuesta.ok) throw new Error(await respuesta.text());
+  return respuesta.json();
+}
+
+async function mover(ruta) {
+  if (ocupado) return;
+  ocupado = true;
+  $("#nivel").disabled = true;
+  try {
+    const vistas = await pedir(ruta, { method: "POST" });
+    for (let i = 0; i < vistas.length; i++) {
+      if (i > 0) await esperar(PAUSA);
+      const v = vistas[i];
+      if (v.paso && !v.paso.esCarta) decir(v.paso.texto);
+      if (v.fin && v.paso) {
+        // Primero se ve la jugada que cerró la ronda, después el resultado.
+        mostrar({ ...v, fin: null, acciones: [], turno: null });
+        $(".acciones").innerHTML = "";
+        await esperar(PAUSA);
+      }
+      mostrar(v);
+    }
+  } catch (error) {
+    if (error instanceof TypeError) {
+      $(".acciones").innerHTML = `<p class="estado">El juego está cerrado. Abrí <b>jugar.cmd</b> y recargá esta página.</p>`;
+    } else {
+      mostrar((await pedir("/estado"))[0]);
+    }
+  } finally {
+    ocupado = false;
+    $("#nivel").disabled = false;
+  }
+}
+
+$("#nivel").addEventListener("change", (e) => {
+  e.target.blur();
+  mover(`/nivel?${e.target.value}`);
+});
+
+document.addEventListener("click", (e) => {
+  const boton = e.target.closest("button");
+  if (!boton) return;
+  if (boton.id === "seguir") mover("/seguir");
+  else if (boton.id === "voces") {
+    conVoces = !conVoces;
+    localStorage.setItem("voces", conVoces ? "si" : "no");
+    rotularVoces();
+  } else if (boton.dataset.accion) mover(`/jugar?${boton.dataset.accion}`);
+});
+
+function rotularVoces() {
+  $("#voces").textContent = conVoces ? "Silenciar voces" : "Activar voces";
+}
+
+rotularVoces();
+pedir("/estado").then((v) => mostrar(v[0]));
+</script>
+</body>
+</html>

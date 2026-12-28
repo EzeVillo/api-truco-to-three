@@ -61,6 +61,15 @@ tasks.named('bootRun') {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // El solver GTO (com.villo.truco.solver) acumula tablas de regrets en memoria.
+    // Para corridas largas subir con -PsolverHeap=12g (junto con -Dsolver.maxNodesPerState).
+    maxHeapSize = (findProperty('solverHeap') ?: '4g')
+    // Propaga los flags del runner manual del solver (-Dsolver.run=true, -Dsolver.iterations=...)
+    System.properties.each { key, value ->
+        if (key.toString().startsWith('solver.')) {
+            systemProperty key.toString(), value
+        }
+    }
     finalizedBy(tasks.named('jacocoTestReport'))
 }
 

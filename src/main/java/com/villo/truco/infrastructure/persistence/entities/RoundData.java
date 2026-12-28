@@ -7,7 +7,8 @@ public record RoundData(UUID id, int roundNumber, UUID mano, UUID playerOne, UUI
                         HandData handPlayerOne, HandData handPlayerTwo,
                         List<PlayedHandData> playedHands, List<CardPlayData> currentHandCards,
                         TrucoData trucoStateMachine, EnvidoData envidoStateMachine, String status,
-                        UUID currentTurn, UUID turnBeforeTrucoCall, UUID turnBeforeEnvidoCall) {
+                        UUID currentTurn, UUID turnBeforeTrucoCall, UUID turnBeforeEnvidoCall,
+                        List<RoundActionData> actions) {
 
   public record HandData(UUID id, List<CardData> cards) {
 
@@ -22,6 +23,10 @@ public record RoundData(UUID id, int roundNumber, UUID mano, UUID playerOne, UUI
   }
 
   public record CardPlayData(UUID playerId, CardData card) {
+
+  }
+
+  public record RoundActionData(UUID playerId, String type, CardData card, String detail) {
 
   }
 

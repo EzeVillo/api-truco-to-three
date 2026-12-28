@@ -16,10 +16,16 @@ import com.villo.truco.application.ports.in.PlayCardUseCase;
 import com.villo.truco.application.ports.in.RespondEnvidoUseCase;
 import com.villo.truco.application.ports.in.RespondTrucoUseCase;
 import com.villo.truco.domain.model.bot.BotDecisionEngine;
+import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.EnvidoScoring;
+import com.villo.truco.domain.model.bot.solver.SolverDecisionEngine;
 import com.villo.truco.domain.model.bot.valueobjects.BotAction;
+import com.villo.truco.domain.model.bot.valueobjects.BotMatchView;
+import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,12 +42,15 @@ public final class ExecuteBotTurnCommandHandler implements ExecuteBotTurnUseCase
   private final RespondEnvidoUseCase respondEnvidoUseCase;
   private final FoldUseCase foldUseCase;
   private final EnvidoScoring envidoScoring;
+  private final SolverDecisionEngine solverEngine;
+  private final RandomGenerator random;
 
   public ExecuteBotTurnCommandHandler(final BotRegistry botRegistry,
       final MatchQueryRepository matchQueryRepository, final PlayCardUseCase playCardUseCase,
       final CallTrucoUseCase callTrucoUseCase, final RespondTrucoUseCase respondTrucoUseCase,
       final CallEnvidoUseCase callEnvidoUseCase, final RespondEnvidoUseCase respondEnvidoUseCase,
-      final FoldUseCase foldUseCase, final EnvidoScoring envidoScoring) {
+      final FoldUseCase foldUseCase, final EnvidoScoring envidoScoring,
+      final SolverDecisionEngine solverEngine, final RandomGenerator random) {
 
     this.botRegistry = Objects.requireNonNull(botRegistry);
     this.matchQueryRepository = Objects.requireNonNull(matchQueryRepository);
@@ -52,6 +61,8 @@ public final class ExecuteBotTurnCommandHandler implements ExecuteBotTurnUseCase
     this.respondEnvidoUseCase = Objects.requireNonNull(respondEnvidoUseCase);
     this.foldUseCase = Objects.requireNonNull(foldUseCase);
     this.envidoScoring = Objects.requireNonNull(envidoScoring);
+    this.solverEngine = Objects.requireNonNull(solverEngine);
+    this.random = Objects.requireNonNull(random);
   }
 
   @Override
@@ -85,8 +96,8 @@ public final class ExecuteBotTurnCommandHandler implements ExecuteBotTurnUseCase
     }
 
     final var view = MatchToBotACL.translate(decisionView);
-    final var engine = new BotDecisionEngine(profile.personality(), this.envidoScoring);
-    final var action = engine.decide(view);
+    final var action = this.decideWithSolver(profile, match, view).orElseGet(
+        () -> new BotDecisionEngine(profile.personality(), this.envidoScoring).decide(view));
 
     LOGGER.debug("Bot {} decided {} in match {}", command.botPlayerId(),
         action.getClass().getSimpleName(), command.matchId());
@@ -94,6 +105,21 @@ public final class ExecuteBotTurnCommandHandler implements ExecuteBotTurnUseCase
     this.dispatch(action, command);
 
     return null;
+  }
+
+  private Optional<BotAction> decideWithSolver(final BotProfile profile, final Match match,
+      final BotMatchView view) {
+
+    if (this.random.nextInt(100) >= profile.solverShare().percentage()) {
+      return Optional.empty();
+    }
+    final var action = match.getRoundHistoryFor(profile.playerId())
+        .map(RoundToSolverACL::translate)
+        .flatMap(situation -> this.solverEngine.decide(situation, view));
+    if (action.isEmpty()) {
+      LOGGER.debug("Solver has no answer for match {}, the usual bot decides", match.getId());
+    }
+    return action;
   }
 
   private void dispatch(final BotAction action, final ExecuteBotTurnCommand command) {

@@ -169,6 +169,16 @@ jobs:
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
+      # No entra en git por tamaño. Para cambiarlo: docs/decisiones/bot-solver.md.
+      - name: Bajar el libro del solver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOLVER_BOOK_TAG: solver-libro-1
+          SOLVER_BOOK_SHA256: d1e6506d879f44322e659cb07e90f1dcb5f915fdf2d493c0fe06204adc7bf6f1
+        run: |
+          gh release download "$SOLVER_BOOK_TAG" --repo "$GITHUB_REPOSITORY" --pattern solver.bin
+          echo "$SOLVER_BOOK_SHA256  solver.bin" | sha256sum --check
+
       - name: Build and push image
         run: |
           docker build -f Dockerfile \

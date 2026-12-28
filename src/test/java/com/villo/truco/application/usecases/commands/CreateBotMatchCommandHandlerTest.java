@@ -16,6 +16,7 @@ import com.villo.truco.application.queries.GetChatByParentQuery;
 import com.villo.truco.application.usecases.queries.GetChatByParentQueryHandler;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.model.chat.Chat;
 import com.villo.truco.domain.model.chat.valueobjects.ChatParentType;
 import com.villo.truco.domain.model.match.Match;
@@ -49,7 +50,8 @@ class CreateBotMatchCommandHandlerTest {
 
   private static BotRegistry registryWith(final PlayerId botPlayerId) {
 
-    final var profile = new BotProfile(botPlayerId, "bot", DEFAULT_PERSONALITY);
+    final var profile = new BotProfile(botPlayerId, "bot", DEFAULT_PERSONALITY,
+        new SolverShare(0));
     final var registry = mock(BotRegistry.class);
     when(registry.isBot(botPlayerId)).thenReturn(true);
     when(registry.getProfile(botPlayerId)).thenReturn(Optional.of(profile));

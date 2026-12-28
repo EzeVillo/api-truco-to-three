@@ -1,5 +1,6 @@
 .gradle
 build/
+solver.bin
 gateway/node_modules/
 gateway/.wrangler/
 !gradle/wrapper/gradle-wrapper.jar
@@ -49,3 +50,6 @@ out/
 Thumbs.db
 *.tmp
 *.swp
+
+# Salidas durables del solver GTO (ver docs/SOLVER_GTO.md)
+solver-output/

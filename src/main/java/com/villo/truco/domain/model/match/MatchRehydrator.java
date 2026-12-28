@@ -49,6 +49,8 @@ public final class MatchRehydrator {
         .initializeState(new ArrayList<>(roundSnapshot.envidoStateMachine().chain()),
             roundSnapshot.envidoStateMachine().resolved());
 
+    round.restoreActions(roundSnapshot.actions());
+
     return round;
   }
 

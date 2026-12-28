@@ -119,6 +119,7 @@ tienen defaults funcionales para dev local):
 | `TRUCO_DB_USER`     | `truco`                               | Usuario DB  |
 | `TRUCO_DB_PASSWORD` | `truco`                               | Password DB |
 | `TRUCO_JWT_SECRET`  | `truco-local-dev-secret-key-32-bytes` | Clave JWT   |
+| `TRUCO_SOLVER_BOOK` | `solver.bin`                          | Libro del solver; si falta, los bots juegan sin él |
 
 Docker Compose levanta PostgreSQL en el puerto `5432` y Adminer en `8081`.
 
@@ -202,6 +203,7 @@ hay que verificar contra el estado actual del código antes de asumir que sigue 
 | Rematch o detección de "jugador ocupado en partida"                        | `docs/decisiones/rematch-ocupacion.md`      |
 | Logros / achievements ligados a envido                                     | `docs/decisiones/logros-envido.md`          |
 | Bot decision engine / envido del bot                                       | `docs/decisiones/bot-envido.md`             |
+| Solver en los bots, dificultad de campaña/casual, `solver.bin`, historia de la ronda | `docs/decisiones/bot-solver.md` |
 | Hardening del bot / debilidad punto-exacto / meta del humano               | `docs/decisiones/bot-hardening.md`          |
 | Bot-vs-bot (avance manual) / matches vs bots sin timeout                   | `docs/decisiones/bot-vs-bot.md`             |
 | Modo campaña (incluye desbloqueo de bots para casual)                      | `docs/decisiones/campania.md`               |

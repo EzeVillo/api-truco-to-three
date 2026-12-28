@@ -7,6 +7,9 @@ En la variante **a 3 / punto exacto**, los bots tienen una grieta conceptual que
 (EzeVillo) explota para ~95 % de win rate en producción. Este doc describe la falla y la
 meta-estrategia que la aprovecha, como base para endurecer el motor de decisión del bot.
 
+> Esto describe al bot de siempre. Las decisiones que toma el solver no tienen esta falla: ver
+> [`bot-solver.md`](bot-solver.md).
+
 ## La falla central (signo invertido)
 
 El bot evalúa local *"¿gano esto? → si sí, quiero/canto; si no, no quiero"*. Pero en punto-exacto,

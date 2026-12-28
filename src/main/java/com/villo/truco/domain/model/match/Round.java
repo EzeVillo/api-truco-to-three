@@ -16,6 +16,7 @@ import com.villo.truco.domain.model.match.events.TurnChangedEvent;
 import com.villo.truco.domain.model.match.exceptions.CannotFoldWithoutCardsException;
 import com.villo.truco.domain.model.match.exceptions.InvalidRoundStateException;
 import com.villo.truco.domain.model.match.exceptions.NotYourTurnException;
+import com.villo.truco.domain.model.match.valueobjects.ActionType;
 import com.villo.truco.domain.model.match.valueobjects.AvailableAction;
 import com.villo.truco.domain.model.match.valueobjects.CurrentHandInfo;
 import com.villo.truco.domain.model.match.valueobjects.EnvidoCall;
@@ -23,6 +24,7 @@ import com.villo.truco.domain.model.match.valueobjects.EnvidoResponse;
 import com.villo.truco.domain.model.match.valueobjects.EnvidoResult;
 import com.villo.truco.domain.model.match.valueobjects.PlayedHandInfo;
 import com.villo.truco.domain.model.match.valueobjects.PlayerSeat;
+import com.villo.truco.domain.model.match.valueobjects.RoundAction;
 import com.villo.truco.domain.model.match.valueobjects.RoundId;
 import com.villo.truco.domain.model.match.valueobjects.RoundStatus;
 import com.villo.truco.domain.model.match.valueobjects.ScoringResult;
@@ -48,6 +50,7 @@ final class Round extends EntityBase<RoundId> {
   private final Hand handPlayerTwo;
   private final List<PlayedHand> playedHands = new ArrayList<>();
   private final List<CardPlay> currentHandCards = new ArrayList<>();
+  private final List<RoundAction> actions = new ArrayList<>();
   private final TrucoStateMachine trucoStateMachine = new TrucoStateMachine();
   private final EnvidoStateMachine envidoStateMachine = new EnvidoStateMachine();
   private RoundStatus status;
@@ -117,6 +120,7 @@ final class Round extends EntityBase<RoundId> {
     this.validateTurn(playerId);
 
     this.getHandOf(playerId).play(card);
+    this.record(playerId, ActionType.PLAY_CARD, card, null);
     this.addDomainEvent(new CardPlayedEvent(this.seatOf(playerId), card));
     this.collectHandEvents(playerId);
     this.currentHandCards.add(new CardPlay(playerId, card));
@@ -208,6 +212,7 @@ final class Round extends EntityBase<RoundId> {
     this.validateTurn(playerId);
 
     final var callLevel = this.trucoStateMachine.call(playerId);
+    this.record(playerId, ActionType.CALL_TRUCO, null, callLevel.name());
 
     this.turnBeforeTrucoCall = TurnRestorationPolicy.checkpointBeforeTrucoCall(this.status,
         this.currentTurn, this.turnBeforeTrucoCall);
@@ -226,6 +231,7 @@ final class Round extends EntityBase<RoundId> {
 
     final var currentCall = this.trucoStateMachine.getCurrentCall();
     this.trucoStateMachine.accept();
+    this.record(playerId, ActionType.RESPOND_TRUCO, null, TrucoResponse.QUIERO.name());
     this.status = RoundStatus.PLAYING;
     final var nextTurn = TurnRestorationPolicy.turnAfterTrucoAccepted(this.turnBeforeTrucoCall);
     this.turnBeforeTrucoCall = null;
@@ -243,6 +249,7 @@ final class Round extends EntityBase<RoundId> {
 
     final var currentCall = this.trucoStateMachine.getCurrentCall();
     final var points = this.trucoStateMachine.pointsIfRejected();
+    this.record(playerId, ActionType.RESPOND_TRUCO, null, TrucoResponse.NO_QUIERO.name());
     final var winner = this.getOpponent(playerId);
     this.status = RoundStatus.FINISHED;
     this.addDomainEvent(
@@ -262,6 +269,8 @@ final class Round extends EntityBase<RoundId> {
 
     final var currentCall = this.trucoStateMachine.getCurrentCall();
     final var points = this.trucoStateMachine.pointsIfAccepted();
+    this.record(playerId, ActionType.RESPOND_TRUCO, null,
+        TrucoResponse.QUIERO_Y_ME_VOY_AL_MAZO.name());
     final var winner = this.getOpponent(playerId);
     this.status = RoundStatus.FINISHED;
     this.addDomainEvent(
@@ -281,6 +290,7 @@ final class Round extends EntityBase<RoundId> {
     }
 
     this.validateFoldAllowed(playerId);
+    this.record(playerId, ActionType.FOLD, null, null);
 
     this.status = RoundStatus.FINISHED;
     final var winner = this.getOpponent(playerId);
@@ -326,6 +336,7 @@ final class Round extends EntityBase<RoundId> {
         this.currentTurn, this.turnBeforeTrucoCall, this.turnBeforeEnvidoCall);
 
     this.envidoStateMachine.call(call);
+    this.record(playerId, ActionType.CALL_ENVIDO, null, call.name());
     this.status = RoundStatus.ENVIDO_IN_PROGRESS;
     this.addDomainEvent(new EnvidoCalledEvent(this.seatOf(playerId), call));
 
@@ -352,6 +363,7 @@ final class Round extends EntityBase<RoundId> {
         this.getOriginalCardsOf(this.getOpponent(this.mano)));
 
     final var winner = pointsMano >= pointsPie ? this.mano : this.getOpponent(this.mano);
+    this.record(playerId, ActionType.RESPOND_ENVIDO, null, EnvidoResponse.QUIERO.name());
     final var pointsWon = this.envidoStateMachine.calculateAcceptedPoints(scorePlayerOne,
         scorePlayerTwo, winner, this.playerOne);
 
@@ -378,6 +390,7 @@ final class Round extends EntityBase<RoundId> {
     final var winner = this.getOpponent(playerId);
 
     final var points = this.envidoStateMachine.calculateRejectedPoints();
+    this.record(playerId, ActionType.RESPOND_ENVIDO, null, EnvidoResponse.NO_QUIERO.name());
     this.envidoStateMachine.resolve();
     this.status = RoundStatus.PLAYING;
     this.addDomainEvent(
@@ -394,6 +407,23 @@ final class Round extends EntityBase<RoundId> {
     EnvidoCallPolicy.validateCanCallEnvido(this.status, this.isFirstHand(),
         this.hasPlayerPlayedInCurrentHand(playerId), this.envidoStateMachine.isResolved(),
         this.trucoStateMachine.hasBeenCalled(), this.trucoStateMachine.getCurrentCall());
+  }
+
+  private void record(final PlayerId playerId, final ActionType type, final Card card,
+      final String detail) {
+
+    this.actions.add(new RoundAction(playerId, type, card, detail));
+  }
+
+  List<RoundAction> getActions() {
+
+    return List.copyOf(this.actions);
+  }
+
+  void restoreActions(final List<RoundAction> previousActions) {
+
+    this.actions.clear();
+    this.actions.addAll(previousActions);
   }
 
   TrucoCall getCurrentTrucoCall() {

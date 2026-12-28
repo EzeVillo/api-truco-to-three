@@ -56,7 +56,8 @@ formato de bot. Un bot de campaña nunca aparece en `casual`.
 }
 ```
 
-Parametros de personalidad (todos en rango 1-100):
+Parametros de personalidad (todos en rango 1-100). Describen las decisiones que no toma el solver
+(ver [`bot-solver.md`](../decisiones/bot-solver.md)):
 
 | Campo        | Descripcion                                                    |
 |--------------|----------------------------------------------------------------|
