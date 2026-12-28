@@ -107,6 +107,22 @@ Sin esto, 2-0 llenaba la tabla y dejaba de aprender: ε̂=0,111 con 75M de infos
   disponibles, puntos y terminación del game.
 - `RoundStateRulesTest`: escenarios deterministas de las reglas finas de la variante.
 
+## Jugar contra el solver
+
+`jugar.cmd` (Windows, JDK 21) abre `http://localhost:8123`: una mesa local, para una sola persona, sin
+backend ni base. Escucha solo en esta máquina. Necesita en `solver-output/` los nueve `libro-a-b.tsv.gz`,
+`checkpoint.properties` y los recursos `juego/cartas/*.webp` y `juego/voces/*.mp3` (son los de
+`public/cards` y `public/audio/calls` del frontend). Ocupa unos 300 MB con los libros cargados.
+
+- `PolicyBook` carga cada libro; `PlayPolicy` decide y `PlayTable` lleva la partida. El solver solo usa
+  sus cartas y lo que pasó en la mesa, y la página recibe las del solver recién al terminar la ronda.
+- Lo que el libro haría menos del 3 % de las veces no se juega: es redondeo y resto del entrenamiento.
+  En 400.000 partidas contra el libro sin recortar empató (50,0 %).
+- El libro solo trae infosets con ≥20 visitas. Si la situación no está (~8 % de las decisiones contra
+  alguien que juega al azar), se calcula: rollouts contra las manos posibles del rival, pesadas por
+  Bayes. Esa jugada es una buena respuesta, no equilibrio.
+- Al terminar cada ronda, el repaso muestra las probabilidades de cada decisión, propias y del solver.
+
 ## Cómo correr
 
 ```bash
