@@ -214,28 +214,30 @@ El valor pasó de V(1,2)=0,547 a ≈0,51. En la última fila la tabla llegó al 
 
 ## Resultados: los 9 marcadores (2026-12-27)
 
-6M de iteraciones y tope de 40M de infosets por marcador (3M en 2-2), heap de 3 GB, menos de una hora
-en total. `V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b); ε̂ con error ~0,01.
+`V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b); ε̂ con error ~0,01. Corridas de 6M
+de iteraciones y 40M de infosets (3M en 2-2), salvo 2-0, 0-1 y 0-0: 12M y 75M, con
+`-XX:+UseParallelGC -Xmn300m -Xmx5300m`.
 
 | Marcador | V | ε̂ | | Marcador | V | ε̂ | | Marcador | V | ε̂ |
 |---|---:|---:|---|---|---:|---:|---|---|---:|---:|
-| 0-0 | 0,535 | 0,059 | | 0-1 | 0,501 | 0,013 | | 0-2 | 0,331 | 0,042 |
+| 0-0 | 0,530 | 0,017 | | 0-1 | 0,502 | 0,008 | | 0-2 | 0,331 | 0,042 |
 | 1-0 | 0,501 | 0,016 | | 1-1 | 0,381 | 0,012 | | 1-2 | 0,516 | 0,042 |
-| 2-0 | 0,311 | **0,171** | | 2-1 | 0,497 | 0,018 | | 2-2 | 0,750 | 0,000 |
+| 2-0 | 0,304 | **0,111** | | 2-1 | 0,497 | 0,018 | | 2-2 | 0,750 | 0,000 |
 
-**2-0 todavía no convergió**, y de su valor dependen 0-1 y 0-0: esos dos hay que rehacerlos cuando
-2-0 mejore. ε̂ es una cota inferior y supone correctos los valores de los marcadores siguientes.
+**2-0 es el único sin converger**: 0,171 con 40M de infosets y 0,111 con 75M. Con la tabla llena, más
+iteraciones casi no ayudan: lo limita la memoria. 0-1 y 0-0 usan su valor, así que heredan esa duda
+aunque su ε̂ sea chico (ε̂ supone correctos los marcadores siguientes).
 
-- **Ir 2-0 arriba, siendo mano, es malo, pero sin número confiable.** El 31 % sale del marcador que
+- **Ir 2-0 arriba, siendo mano, es malo, pero sin número confiable.** El ~30 % sale del marcador que
   no convergió: contra la estrategia «envido y después truco» el mano llegó a ~46 %.
 - **Ir 2-0 arriba, siendo pie, no es malo.** Tiene un piso del 49,7 % que no depende del rival:
   rechazar todo envido; a un truco, QYMVAM con el rival en 0 o no querer con el rival en 1 (las dos
   llevan a 2-2 siendo mano, 75 %); y si el rival juega callado, irse al mazo (2-1 siendo mano,
   49,7 %). Jugando la mano en vez de irse, ~58 % contra el mejor rival hallado; el solver da ~67 %.
 - **En 1-1 conviene ser pie** (~62 %); en 2-2, mano (75 %).
-- **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~40 %
-  de las veces cuando puede matar la carta y ~58 % cuando no: regala 1 punto pero pasa a ser mano
-  0-1, que vale 0,501, contra 0,465 que vale ser pie en 0-0.
+- **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~43 %
+  de las veces cuando puede matar la carta y ~59 % cuando no: regala 1 punto pero pasa a ser mano
+  0-1, que vale 0,502, contra 0,470 que vale ser pie en 0-0. Hereda la duda del 2-0.
 
 ## Resultados de referencia (30k base, 2026-07-03, versión anterior)
 

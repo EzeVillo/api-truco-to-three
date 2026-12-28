@@ -14,6 +14,11 @@ final class InfosetTable {
 
   private static final int CHUNK_BITS = 20;
   private static final int CHUNK = 1 << CHUNK_BITS;
+  /**
+   * Largo real de cada bloque: deja lugar para el encabezado del array, así ocupa 4 MB justos. Con
+   * 4 MB + 16 bytes, G1 le reserva una región de más y se pierde hasta un tercio del heap.
+   */
+  private static final int USABLE = CHUNK - 4;
   private static final int HEADER = 2;
 
   private final int maxNodes;
@@ -140,7 +145,7 @@ final class InfosetTable {
 
   private long allocate(final int floats) {
 
-    if (offset(this.next) + floats > CHUNK) {
+    if (offset(this.next) + floats > USABLE) {
       this.next = ((this.next >> CHUNK_BITS) + 1) << CHUNK_BITS;
     }
     final int chunk = (int) (this.next >> CHUNK_BITS);
@@ -148,7 +153,7 @@ final class InfosetTable {
       this.chunks = Arrays.copyOf(this.chunks, this.chunks.length * 2);
     }
     if (this.chunks[chunk] == null) {
-      this.chunks[chunk] = new float[CHUNK];
+      this.chunks[chunk] = new float[USABLE];
     }
     final long slot = this.next;
     this.next += floats;
