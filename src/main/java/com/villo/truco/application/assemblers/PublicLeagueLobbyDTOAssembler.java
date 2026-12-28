@@ -35,7 +35,7 @@ public final class PublicLeagueLobbyDTOAssembler {
       final Map<PlayerId, String> actorNames) {
 
     return new PublicLeagueLobbyDTO(league.getId().value().toString(),
-        actorNames.get(league.getCreator()), league.getGamesToPlay().value(),
+        actorNames.get(league.getCreator()), league.getSetsToPlay().value(),
         league.getNumberOfPlayers(), league.getParticipants().size(), league.getStatus().name(),
         league.getJoinCode().value());
   }

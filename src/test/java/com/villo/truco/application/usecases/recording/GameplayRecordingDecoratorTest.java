@@ -20,7 +20,7 @@ import com.villo.truco.domain.model.gameplay.valueobjects.RecordedActionType;
 import com.villo.truco.domain.model.match.Match;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.MatchQueryRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import java.util.Optional;
@@ -42,7 +42,7 @@ class GameplayRecordingDecoratorTest {
 
   private Match newMatch() {
 
-    return Match.create(PlayerId.generate(), MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+    return Match.create(PlayerId.generate(), MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
         Visibility.PRIVATE);
   }
 
@@ -71,7 +71,7 @@ class GameplayRecordingDecoratorTest {
     assertThat(decision.snapshotBefore()).isNotNull();
     assertThat(decision.snapshotAfter()).isNotNull();
     assertThat(decision.context()).isNotNull();
-    assertThat(decision.schemaVersion()).isEqualTo(2);
+    assertThat(decision.schemaVersion()).isEqualTo(3);
   }
 
   @Test

@@ -25,7 +25,7 @@ class MatchToBotACLTest {
 
     final var myCard = Card.of(Suit.ESPADA, 1);
     final var rivalCard = Card.of(Suit.BASTO, 7);
-    final var view = new MatchPlayerDecisionView(new MatchPlayerDecisionView.GameContext(
+    final var view = new MatchPlayerDecisionView(new MatchPlayerDecisionView.PlayContext(
         List.of(new MatchPlayerDecisionView.CardView(14, myCard)), 1, 2,
         new MatchPlayerDecisionView.CardView(4, rivalCard), 27, 1, true, true, false, false, 5, 1),
         new MatchPlayerDecisionView.TrucoContext(TrucoCall.RETRUCO,
@@ -38,14 +38,14 @@ class MatchToBotACLTest {
 
     final var botView = MatchToBotACL.translate(view);
 
-    assertThat(botView.game().myCards()).singleElement().satisfies(card -> {
+    assertThat(botView.play().myCards()).singleElement().satisfies(card -> {
       assertThat(card.trucoRank()).isEqualTo(14);
       assertThat(card.card()).isEqualTo(myCard);
     });
-    assertThat(botView.game().rivalCardPlayed().trucoRank()).isEqualTo(4);
-    assertThat(botView.game().myScore()).isEqualTo(1);
-    assertThat(botView.game().rivalScore()).isEqualTo(2);
-    assertThat(botView.game().foldWouldGiveGameToBot()).isFalse();
+    assertThat(botView.play().rivalCardPlayed().trucoRank()).isEqualTo(4);
+    assertThat(botView.play().myScore()).isEqualTo(1);
+    assertThat(botView.play().rivalScore()).isEqualTo(2);
+    assertThat(botView.play().foldWouldGiveSetToBot()).isFalse();
     assertThat(botView.truco().availableCall()).satisfies(call -> {
       assertThat(call.stakeIfAccepted()).isEqualTo(3);
       assertThat(call.stakeIfRejected()).isEqualTo(2);
@@ -70,11 +70,11 @@ class MatchToBotACLTest {
   void mapsBotActionsBackToMatchTypes() {
 
     final var botCard = MatchToBotACL.translate(new MatchPlayerDecisionView(
-            new MatchPlayerDecisionView.GameContext(
+            new MatchPlayerDecisionView.PlayContext(
                 List.of(new MatchPlayerDecisionView.CardView(6, Card.of(Suit.ORO, 10))), 0, 0, null, 0,
                 0, false, true, false, false, 5, 3),
             new MatchPlayerDecisionView.TrucoContext(null, List.of(), null),
-            new MatchPlayerDecisionView.EnvidoContext(List.of(), List.of(), List.of(), null))).game()
+            new MatchPlayerDecisionView.EnvidoContext(List.of(), List.of(), List.of(), null))).play()
         .myCards().getFirst();
 
     assertThat(MatchToBotACL.toCard(botCard)).isEqualTo(Card.of(Suit.ORO, 10));
@@ -91,7 +91,7 @@ class MatchToBotACLTest {
   void projectsAccumulatedEnvidoTotalsForAvailableCalls() {
 
     final var view = new MatchPlayerDecisionView(
-        new MatchPlayerDecisionView.GameContext(List.of(), 1, 1, null, 30, 0, false, true, false,
+        new MatchPlayerDecisionView.PlayContext(List.of(), 1, 1, null, 30, 0, false, true, false,
             false, 3, 3), new MatchPlayerDecisionView.TrucoContext(null, List.of(), null),
         new MatchPlayerDecisionView.EnvidoContext(
             List.of(new MatchPlayerDecisionView.EnvidoOption(EnvidoCall.REAL_ENVIDO, 3, 3)),

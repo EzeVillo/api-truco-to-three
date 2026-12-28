@@ -11,7 +11,7 @@ final class MatchProgressionService {
   }
 
   static ProgressionResult applyPoints(final int scorePlayerOne, final int scorePlayerTwo,
-      final int gamesWonPlayerOne, final int gamesWonPlayerTwo, final PlayerId playerOne,
+      final int setsWonPlayerOne, final int setsWonPlayerTwo, final PlayerId playerOne,
       final PlayerId playerTwo, final MatchRules rules, final PlayerId pointsWinner,
       final int points) {
 
@@ -32,32 +32,32 @@ final class MatchProgressionService {
     }
 
     final var evaluation = ScoringPolicy.evaluate(nextScorePlayerOne, nextScorePlayerTwo,
-        gamesWonPlayerOne, gamesWonPlayerTwo, playerOne, playerTwo, rules);
+        setsWonPlayerOne, setsWonPlayerTwo, playerOne, playerTwo, rules);
 
-    if (!evaluation.isGameOver()) {
-      return new ProgressionResult(nextScorePlayerOne, nextScorePlayerTwo, gamesWonPlayerOne,
-          gamesWonPlayerTwo, null, false, false);
+    if (!evaluation.isSetOver()) {
+      return new ProgressionResult(nextScorePlayerOne, nextScorePlayerTwo, setsWonPlayerOne,
+          setsWonPlayerTwo, null, false, false);
     }
 
-    final var gameWinner = evaluation.gameWinner();
+    final var setWinner = evaluation.setWinner();
 
-    final int nextGamesWonPlayerOne;
-    final int nextGamesWonPlayerTwo;
+    final int nextSetsWonPlayerOne;
+    final int nextSetsWonPlayerTwo;
 
-    if (gameWinner.equals(playerOne)) {
-      nextGamesWonPlayerOne = gamesWonPlayerOne + 1;
-      nextGamesWonPlayerTwo = gamesWonPlayerTwo;
+    if (setWinner.equals(playerOne)) {
+      nextSetsWonPlayerOne = setsWonPlayerOne + 1;
+      nextSetsWonPlayerTwo = setsWonPlayerTwo;
     } else {
-      nextGamesWonPlayerOne = gamesWonPlayerOne;
-      nextGamesWonPlayerTwo = gamesWonPlayerTwo + 1;
+      nextSetsWonPlayerOne = setsWonPlayerOne;
+      nextSetsWonPlayerTwo = setsWonPlayerTwo + 1;
     }
 
-    return new ProgressionResult(nextScorePlayerOne, nextScorePlayerTwo, nextGamesWonPlayerOne,
-        nextGamesWonPlayerTwo, gameWinner, true, evaluation.matchFinished());
+    return new ProgressionResult(nextScorePlayerOne, nextScorePlayerTwo, nextSetsWonPlayerOne,
+        nextSetsWonPlayerTwo, setWinner, true, evaluation.matchFinished());
   }
 
-  record ProgressionResult(int scorePlayerOne, int scorePlayerTwo, int gamesWonPlayerOne,
-                           int gamesWonPlayerTwo, PlayerId gameWinner, boolean gameOver,
+  record ProgressionResult(int scorePlayerOne, int scorePlayerTwo, int setsWonPlayerOne,
+                           int setsWonPlayerTwo, PlayerId setWinner, boolean setOver,
                            boolean matchFinished) {
 
   }

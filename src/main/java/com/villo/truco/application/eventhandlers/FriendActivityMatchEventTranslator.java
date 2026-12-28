@@ -2,7 +2,7 @@ package com.villo.truco.application.eventhandlers;
 
 import com.villo.truco.application.ports.out.ApplicationEventPublisher;
 import com.villo.truco.application.ports.out.MatchDomainEventHandler;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
 import com.villo.truco.domain.model.match.events.MatchCancelledEvent;
 import com.villo.truco.domain.model.match.events.MatchDomainEvent;
@@ -34,7 +34,7 @@ public final class FriendActivityMatchEventTranslator implements
 
   private static boolean startsSpectatableActivity(final MatchDomainEvent event) {
 
-    return event instanceof GameStartedEvent gameStarted && gameStarted.getGameNumber() == 1;
+    return event instanceof SetStartedEvent setStarted && setStarted.getSetNumber() == 1;
   }
 
   private static boolean stopsSpectatableActivity(final MatchDomainEvent event) {

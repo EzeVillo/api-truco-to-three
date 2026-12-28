@@ -7,14 +7,14 @@ import java.util.Objects;
 public final class CampaignAllRivalsDefeatedEvent extends CampaignDomainEvent {
 
   private final MatchId matchId;
-  private final int gameNumber;
+  private final int setNumber;
 
   public CampaignAllRivalsDefeatedEvent(final PlayerId playerId, final MatchId matchId,
-      final int gameNumber) {
+      final int setNumber) {
 
     super("CAMPAIGN_ALL_RIVALS_DEFEATED", playerId);
     this.matchId = Objects.requireNonNull(matchId);
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public MatchId getMatchId() {
@@ -22,9 +22,9 @@ public final class CampaignAllRivalsDefeatedEvent extends CampaignDomainEvent {
     return this.matchId;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
 }

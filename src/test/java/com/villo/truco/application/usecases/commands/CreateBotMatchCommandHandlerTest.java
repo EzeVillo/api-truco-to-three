@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.villo.truco.application.commands.CreateBotMatchCommand;
 import com.villo.truco.application.dto.ChatMessagesDTO;
-import com.villo.truco.application.eventhandlers.ChatMatchGameStartedEventHandler;
+import com.villo.truco.application.eventhandlers.ChatMatchSetStartedEventHandler;
 import com.villo.truco.application.exceptions.ChatNotFoundException;
 import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.application.queries.GetChatByParentQuery;
@@ -19,7 +19,7 @@ import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
 import com.villo.truco.domain.model.chat.Chat;
 import com.villo.truco.domain.model.chat.valueobjects.ChatParentType;
 import com.villo.truco.domain.model.match.Match;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.ports.ChatEventNotifier;
 import com.villo.truco.domain.ports.ChatQueryRepository;
 import com.villo.truco.domain.ports.ChatRepository;
@@ -78,10 +78,10 @@ class CreateBotMatchCommandHandlerTest {
     final var chatQueryRepo = mock(ChatQueryRepository.class);
     final ChatEventNotifier chatEventNotifier = events -> {
     };
-    final var chatHandler = new ChatMatchGameStartedEventHandler(botRegistry, chatRepo,
+    final var chatHandler = new ChatMatchSetStartedEventHandler(botRegistry, chatRepo,
         chatQueryRepo, chatEventNotifier);
     final MatchEventNotifier matchEventNotifier = events -> events.stream()
-        .filter(GameStartedEvent.class::isInstance).map(GameStartedEvent.class::cast)
+        .filter(SetStartedEvent.class::isInstance).map(SetStartedEvent.class::cast)
         .forEach(chatHandler::handle);
     final var savedMatch = new AtomicReference<Match>();
     final MatchRepository matchRepository = new MatchRepository() {
@@ -192,11 +192,11 @@ class CreateBotMatchCommandHandlerTest {
 
     final ChatEventNotifier chatEventNotifier = events -> {
     };
-    final var handler = new ChatMatchGameStartedEventHandler(botRegistry, chatRepo, chatQueryRepo,
+    final var handler = new ChatMatchSetStartedEventHandler(botRegistry, chatRepo, chatQueryRepo,
         chatEventNotifier);
     final var matchId = MatchId.generate();
 
-    handler.handle(new GameStartedEvent(matchId, humanPlayerOne, humanPlayerTwo, 1));
+    handler.handle(new SetStartedEvent(matchId, humanPlayerOne, humanPlayerTwo, 1));
 
     final ChatMessagesDTO dto = new GetChatByParentQueryHandler(chatQueryRepo,
         TestPublicActorResolver.guestStyle()).handle(

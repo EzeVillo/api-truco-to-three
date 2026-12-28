@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record PublicMatchLobbyResponse(
     @Schema(description = "ID de la partida", example = "550e8400-e29b-41d4-a716-446655440000") String matchId,
     @Schema(description = "Host de la sala", example = "juancho") String host,
-    @Schema(description = "Cantidad de partidas de la serie", example = "3") int gamesToPlay,
+    @Schema(description = "Cantidad de partidas de la partida", example = "3") int setsToPlay,
     @Schema(description = "Cupo total de jugadores", example = "2") int totalSlots,
     @Schema(description = "Cupo actualmente ocupado", example = "1") int occupiedSlots,
     @Schema(description = "Estado actual", example = "WAITING_FOR_PLAYERS") String status,
@@ -16,7 +16,7 @@ public record PublicMatchLobbyResponse(
 
   public static PublicMatchLobbyResponse from(final PublicMatchLobbyDTO dto) {
 
-    return new PublicMatchLobbyResponse(dto.matchId(), dto.host(), dto.gamesToPlay(),
+    return new PublicMatchLobbyResponse(dto.matchId(), dto.host(), dto.setsToPlay(),
         dto.totalSlots(), dto.occupiedSlots(), dto.status(), dto.joinCode(),
         PublicLobbyLinkFactory.itemLinks(dto.joinCode()));
   }

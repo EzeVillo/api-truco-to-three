@@ -3,7 +3,7 @@ package com.villo.truco.application.eventhandlers;
 import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.application.ports.out.MatchDomainEventHandler;
 import com.villo.truco.domain.model.chat.valueobjects.ChatParentType;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.ports.ChatEventNotifier;
 import com.villo.truco.domain.ports.ChatQueryRepository;
 import com.villo.truco.domain.ports.ChatRepository;
@@ -12,15 +12,15 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
-public final class ChatMatchGameStartedEventHandler implements
-    MatchDomainEventHandler<GameStartedEvent> {
+public final class ChatMatchSetStartedEventHandler implements
+    MatchDomainEventHandler<SetStartedEvent> {
 
   private final BotRegistry botRegistry;
   private final ChatRepository chatRepository;
   private final ChatQueryRepository chatQueryRepository;
   private final ChatEventNotifier chatEventNotifier;
 
-  public ChatMatchGameStartedEventHandler(final BotRegistry botRegistry,
+  public ChatMatchSetStartedEventHandler(final BotRegistry botRegistry,
       final ChatRepository chatRepository, final ChatQueryRepository chatQueryRepository,
       final ChatEventNotifier chatEventNotifier) {
 
@@ -31,15 +31,15 @@ public final class ChatMatchGameStartedEventHandler implements
   }
 
   @Override
-  public Class<GameStartedEvent> eventType() {
+  public Class<SetStartedEvent> eventType() {
 
-    return GameStartedEvent.class;
+    return SetStartedEvent.class;
   }
 
   @Override
-  public void handle(final GameStartedEvent event) {
+  public void handle(final SetStartedEvent event) {
 
-    if (event.getGameNumber() != 1) {
+    if (event.getSetNumber() != 1) {
       return;
     }
     if (this.botRegistry.isBot(event.getPlayerOne()) || (event.getPlayerTwo() != null

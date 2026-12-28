@@ -29,7 +29,7 @@ public final class ProfileNotificationEventTranslator implements
 
     final var payload = Map.<String, Object>of("achievementCode", event.getAchievementCode().name(),
         "unlockedAt", event.getUnlockedAt().toEpochMilli(), "matchId",
-        event.getMatchId().value().toString(), "gameNumber", event.getGameNumber());
+        event.getMatchId().value().toString(), "setNumber", event.getSetNumber());
     this.applicationEventPublisher.publish(
         new ProfileEventNotification(java.util.List.of(event.getPlayerId()), event.getEventType(),
             event.getTimestamp(), payload));

@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.villo.truco.auth.domain.ports.UserQueryRepository;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchEventEnvelope;
 import com.villo.truco.domain.model.match.events.RoundStartedEvent;
 import com.villo.truco.domain.model.match.events.ScoreChangedEvent;
@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test;
 class ProfileAchievementTrackingServiceTest {
 
   @Test
-  @DisplayName("procesa secuencia real de eventos y resetea tracker con GAME_STARTED")
-  void processesEventSequenceAndResetsTrackerOnGameStarted() {
+  @DisplayName("procesa secuencia real de eventos y resetea tracker con SET_STARTED")
+  void processesEventSequenceAndResetsTrackerOnSetStarted() {
 
     final var userQueryRepository = mock(UserQueryRepository.class);
     final var trackerRepository = mock(MatchAchievementTrackerRepository.class);
@@ -77,7 +77,7 @@ class ProfileAchievementTrackingServiceTest {
       return map;
     });
 
-    service.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 1));
+    service.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 1));
     service.handle(new MatchEventEnvelope(matchId, playerOne, playerTwo,
         new RoundStartedEvent(1, PlayerSeat.PLAYER_ONE)));
     service.handle(new ScoreChangedEvent(matchId, playerOne, playerTwo, 2, 2));
@@ -87,13 +87,13 @@ class ProfileAchievementTrackingServiceTest {
 
     final var playerProfile = profileRepository.findByPlayerId(playerOne).orElseThrow();
     assertThat(playerProfile.hasUnlocked(
-        AchievementCode.WIN_GAME_FROM_2_2_WITHOUT_CALLS_IN_ROUND)).isTrue();
+        AchievementCode.WIN_SET_FROM_2_2_WITHOUT_CALLS_IN_ROUND)).isTrue();
     verify(profileEventNotifier).publishDomainEvents(anyList());
 
-    service.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 2));
+    service.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 2));
 
     final var tracker = trackerRepository.findByMatchId(matchId).orElseThrow();
-    assertThat(tracker.getCurrentGameNumber()).isEqualTo(2);
+    assertThat(tracker.getCurrentSetNumber()).isEqualTo(2);
     assertThat(tracker.getScorePlayerOne()).isZero();
     assertThat(tracker.getScorePlayerTwo()).isZero();
     assertThat(tracker.isRoundHadCalls()).isFalse();
@@ -140,7 +140,7 @@ class ProfileAchievementTrackingServiceTest {
       return map;
     });
 
-    service.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 1));
+    service.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 1));
     service.handle(new MatchEventEnvelope(matchId, playerOne, playerTwo,
         new RoundStartedEvent(1, PlayerSeat.PLAYER_ONE)));
     service.handle(new ScoreChangedEvent(matchId, playerOne, playerTwo, 2, 2));
@@ -151,7 +151,7 @@ class ProfileAchievementTrackingServiceTest {
     assertThat(trackerRepository.findByMatchId(matchId)).isPresent();
     final var profile = profileRepository.findByPlayerId(playerOne).orElseThrow();
     assertThat(
-        profile.hasUnlocked(AchievementCode.WIN_GAME_FROM_2_2_WITHOUT_CALLS_IN_ROUND)).isTrue();
+        profile.hasUnlocked(AchievementCode.WIN_SET_FROM_2_2_WITHOUT_CALLS_IN_ROUND)).isTrue();
     verify(profileEventNotifier).publishDomainEvents(anyList());
   }
 

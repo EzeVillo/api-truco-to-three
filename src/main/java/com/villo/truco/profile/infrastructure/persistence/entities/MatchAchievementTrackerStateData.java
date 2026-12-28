@@ -2,7 +2,7 @@ package com.villo.truco.profile.infrastructure.persistence.entities;
 
 import java.util.List;
 
-public record MatchAchievementTrackerStateData(int currentGameNumber, String manoSeat,
+public record MatchAchievementTrackerStateData(int currentSetNumber, String manoSeat,
                                                int previousScorePlayerOne,
                                                int previousScorePlayerTwo, int scorePlayerOne,
                                                int scorePlayerTwo, int playedHandsInRound,

@@ -116,7 +116,7 @@ public class MatchController {
 
     LOGGER.info("HTTP createMatch requested");
     final var dto = this.createMatch.handle(
-        new CreateMatchCommand(jwt.getSubject(), request.gamesToPlay(), request.visibility()));
+        new CreateMatchCommand(jwt.getSubject(), request.setsToPlay(), request.visibility()));
     return ResponseEntity.ok(CreateMatchResponse.from(dto));
   }
 

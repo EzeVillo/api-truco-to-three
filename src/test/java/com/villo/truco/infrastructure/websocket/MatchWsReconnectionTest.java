@@ -35,7 +35,7 @@ class MatchWsReconnectionTest {
     handler.handle(new MatchEventNotification(matchId, List.of(playerOne), "PLAYER_JOINED",
         System.currentTimeMillis(), Map.of(), 1L));
 
-    handler.handle(new MatchEventNotification(matchId, List.of(playerOne), "GAME_STARTED",
+    handler.handle(new MatchEventNotification(matchId, List.of(playerOne), "SET_STARTED",
         System.currentTimeMillis(), Map.of(), 3L));
 
     final var captor = ArgumentCaptor.forClass(MatchWsEvent.class);

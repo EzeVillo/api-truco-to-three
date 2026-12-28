@@ -36,7 +36,7 @@ class LeagueLobbyQueryCountTest {
     final var league = new LeagueJpaEntity();
     league.setId(UUID.randomUUID());
     league.setNumberOfPlayers(4);
-    league.setGamesToPlay(3);
+    league.setSetsToPlay(3);
     league.setJoinCode("LOBBY" + index);
     league.setVisibility("PUBLIC");
     league.setStatus("WAITING_FOR_PLAYERS");

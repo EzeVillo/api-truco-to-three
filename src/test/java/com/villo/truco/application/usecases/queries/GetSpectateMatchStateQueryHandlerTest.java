@@ -12,7 +12,7 @@ import com.villo.truco.domain.model.spectator.exceptions.NotSpectatingException;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.infrastructure.persistence.inmemory.InMemorySpectatorshipRepository;
@@ -42,7 +42,7 @@ class GetSpectateMatchStateQueryHandlerTest {
     final var playerTwo = PlayerId.generate();
     this.spectator = PlayerId.generate();
     this.match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     this.match.startMatch(playerOne);
     this.match.startMatch(playerTwo);
 
@@ -125,7 +125,7 @@ class GetSpectateMatchStateQueryHandlerTest {
     assertThat(result.matchId()).isEqualTo(this.match.getId().value().toString());
     assertThat(result.playerOneUsername()).isNotBlank();
     assertThat(result.playerTwoUsername()).isNotBlank();
-    assertThat(result.gamesToPlay()).isEqualTo(this.match.getGamesToPlay());
+    assertThat(result.setsToPlay()).isEqualTo(this.match.getSetsToPlay());
     assertThat(result.scorePlayerOne()).isZero();
     assertThat(result.scorePlayerTwo()).isZero();
     assertThat(result.spectatorCount()).isEqualTo(1);

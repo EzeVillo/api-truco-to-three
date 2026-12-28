@@ -1,13 +1,19 @@
 name: Verificar transporte de la imagen publicada
+# Release la llama con la imagen recién construida, antes de desplegarla. No corre en cada
+# push: `latest` es la versión anterior y falla cuando el push cambia el contrato.
 on:
+  workflow_call:
+    inputs:
+      image:
+        description: Imagen nativa a verificar
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       image:
         description: Imagen nativa o digest a verificar con fixtures aisladas
         default: ghcr.io/ezevillo/api-truco-to-three:latest
         required: true
-  push:
-    paths: ['.github/workflows/native-realtime.yml', 'gateway/**']
 permissions:
   contents: read
   packages: read
@@ -47,7 +53,7 @@ jobs:
       - name: Arrancar imagen publicada con base y credenciales efímeras de CI
         env:
           TRUCO_DB_PASSWORD: ${{ github.run_id }}
-          SMOKE_IMAGE: ${{ inputs.image || 'ghcr.io/ezevillo/api-truco-to-three:latest' }}
+          SMOKE_IMAGE: ${{ inputs.image }}
         run: |
           docker run -d --name truco-realtime --network host \
             -e SPRING_PROFILES_ACTIVE=prod \

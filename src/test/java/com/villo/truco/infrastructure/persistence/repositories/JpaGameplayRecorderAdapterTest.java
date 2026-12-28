@@ -21,7 +21,7 @@ import com.villo.truco.domain.model.match.MatchSnapshotExtractor;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.shared.cards.valueobjects.Card;
 import com.villo.truco.domain.shared.cards.valueobjects.Suit;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import com.villo.truco.infrastructure.persistence.entities.MatchActionLogJpaEntity;
@@ -44,7 +44,7 @@ class JpaGameplayRecorderAdapterTest {
   private MatchSnapshot snapshot() {
 
     final var match = Match.create(PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true), Visibility.PRIVATE);
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true), Visibility.PRIVATE);
     return MatchSnapshotExtractor.extract(match);
   }
 
@@ -52,7 +52,7 @@ class JpaGameplayRecorderAdapterTest {
 
     final var context = new DecisionContext(0, 0, 0, 0, 0, 0, 0, 0, false, null, null, false,
         List.of(), false, false, false, MatchPlayerDecisionView.empty(0, 0));
-    return new RecordedDecision(snapshot.id(), snapshot.stateVersion(), snapshot.gameNumber(),
+    return new RecordedDecision(snapshot.id(), snapshot.stateVersion(), snapshot.setNumber(),
         snapshot.roundNumber(), ActorSeat.PLAYER_ONE, ActorType.BOT, action, snapshot, snapshot,
         context, Instant.now(), 2);
   }

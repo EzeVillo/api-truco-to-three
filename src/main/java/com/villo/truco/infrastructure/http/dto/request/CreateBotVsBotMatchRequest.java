@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 public record CreateBotVsBotMatchRequest(
     @NotBlank @Schema(description = "ID del primer bot", example = "00000000-0000-0000-0000-000000000001") String botOneId,
     @NotBlank @Schema(description = "ID del segundo bot (distinto del primero)", example = "00000000-0000-0000-0000-000000000002") String botTwoId,
-    @NotNull @Min(1) @Schema(description = "Cantidad total de games de la serie (opciones: 1, 3, 5)", example = "3", allowableValues = {
-        "1", "3", "5"}) Integer gamesToPlay) {
+    @NotNull @Min(1) @Schema(description = "Cantidad total de sets de la partida (opciones: 1, 3, 5)", example = "3", allowableValues = {
+        "1", "3", "5"}) Integer setsToPlay) {
 
 }

@@ -28,7 +28,7 @@ public final class CreateCupCommandHandler implements CreateCupUseCase {
 
     this.playerAvailabilityChecker.ensureAvailable(command.playerId());
 
-    final var cup = Cup.create(command.playerId(), command.numberOfPlayers(), command.gamesToPlay(),
+    final var cup = Cup.create(command.playerId(), command.numberOfPlayers(), command.setsToPlay(),
         command.visibility());
 
     this.cupRepository.save(cup);

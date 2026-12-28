@@ -2,8 +2,8 @@ package com.villo.truco.domain.model.match;
 
 import com.villo.truco.domain.model.match.events.ActionDeadlineClearedEvent;
 import com.villo.truco.domain.model.match.events.ActionDeadlineSetEvent;
-import com.villo.truco.domain.model.match.events.GameScoreChangedEvent;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetScoreChangedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
 import com.villo.truco.domain.model.match.events.MatchCancelledEvent;
 import com.villo.truco.domain.model.match.events.MatchCreatedEvent;
@@ -55,13 +55,13 @@ public final class Match extends AggregateBase<MatchId> {
   private final Visibility visibility;
   private final JoinCode joinCode;
   private PlayerId playerTwo;
-  private PlayerId firstManoOfGame = null;
+  private PlayerId firstManoOfSet = null;
 
   private MatchStatus status;
 
-  private int gamesWonPlayerOne;
-  private int gamesWonPlayerTwo;
-  private int gameNumber;
+  private int setsWonPlayerOne;
+  private int setsWonPlayerTwo;
+  private int setNumber;
 
   private int scorePlayerOne;
   private int scorePlayerTwo;
@@ -85,9 +85,9 @@ public final class Match extends AggregateBase<MatchId> {
     this.rules = rules;
     this.visibility = visibility;
     this.status = initialStatus;
-    this.gamesWonPlayerOne = 0;
-    this.gamesWonPlayerTwo = 0;
-    this.gameNumber = 0;
+    this.setsWonPlayerOne = 0;
+    this.setsWonPlayerTwo = 0;
+    this.setNumber = 0;
     this.readyPlayerOne = false;
     this.readyPlayerTwo = false;
   }
@@ -105,8 +105,8 @@ public final class Match extends AggregateBase<MatchId> {
     if (visibility == Visibility.PUBLIC) {
       match.addDomainEvent(new PublicMatchLobbyOpenedEvent(match.getId(), playerOne));
     }
-    LOGGER.info("Match created: matchId={}, playerOne={}, visibility={}, rules={gamesToWin={}}",
-        match.getId(), playerOne, visibility, rules.gamesToWin());
+    LOGGER.info("Match created: matchId={}, playerOne={}, visibility={}, rules={setsToWin={}}",
+        match.getId(), playerOne, visibility, rules.setsToWin());
     return match;
   }
 
@@ -154,22 +154,22 @@ public final class Match extends AggregateBase<MatchId> {
 
   static Match reconstruct(final MatchId id, final PlayerId playerOne, final PlayerId playerTwo,
       final JoinCode joinCode, final MatchRules rules, final Visibility visibility,
-      final MatchStatus status, final int gamesWonPlayerOne, final int gamesWonPlayerTwo,
-      final int gameNumber, final int scorePlayerOne, final int scorePlayerTwo,
+      final MatchStatus status, final int setsWonPlayerOne, final int setsWonPlayerTwo,
+      final int setNumber, final int scorePlayerOne, final int scorePlayerTwo,
       final int roundNumber, final boolean readyPlayerOne, final boolean readyPlayerTwo,
-      final PlayerId firstManoOfGame, final Round currentRound, final Instant lastActivityAt,
+      final PlayerId firstManoOfSet, final Round currentRound, final Instant lastActivityAt,
       final long stateVersion) {
 
     final var match = new Match(id, playerOne, playerTwo, joinCode, rules, visibility, status);
-    match.gamesWonPlayerOne = gamesWonPlayerOne;
-    match.gamesWonPlayerTwo = gamesWonPlayerTwo;
-    match.gameNumber = gameNumber;
+    match.setsWonPlayerOne = setsWonPlayerOne;
+    match.setsWonPlayerTwo = setsWonPlayerTwo;
+    match.setNumber = setNumber;
     match.scorePlayerOne = scorePlayerOne;
     match.scorePlayerTwo = scorePlayerTwo;
     match.roundNumber = roundNumber;
     match.readyPlayerOne = readyPlayerOne;
     match.readyPlayerTwo = readyPlayerTwo;
-    match.firstManoOfGame = firstManoOfGame;
+    match.firstManoOfSet = firstManoOfSet;
     match.currentRound = currentRound;
     match.lastActivityAt = lastActivityAt;
     match.setStateVersion(stateVersion);
@@ -314,9 +314,9 @@ public final class Match extends AggregateBase<MatchId> {
     this.collectRoundEvents();
 
     this.currentRound.getRoundWinner().ifPresent(winner -> {
-      final var newGameStarted = this.addGamePoints(winner,
+      final var newSetStarted = this.addSetPoints(winner,
           this.currentRound.getTrucoPointsAtStake());
-      this.startNewRoundIfNeeded(newGameStarted);
+      this.startNewRoundIfNeeded(newSetStarted);
     });
 
     this.refreshActionDeadline();
@@ -353,8 +353,8 @@ public final class Match extends AggregateBase<MatchId> {
         result.winner(), result.points());
     this.collectRoundEvents();
 
-    final var newGameStarted = this.addGamePoints(result.winner(), result.points());
-    this.startNewRoundIfNeeded(newGameStarted);
+    final var newSetStarted = this.addSetPoints(result.winner(), result.points());
+    this.startNewRoundIfNeeded(newSetStarted);
 
     this.refreshActionDeadline();
   }
@@ -369,8 +369,8 @@ public final class Match extends AggregateBase<MatchId> {
         this.id, playerId, result.winner(), result.points());
     this.collectRoundEvents();
 
-    final var newGameStarted = this.addGamePoints(result.winner(), result.points());
-    this.startNewRoundIfNeeded(newGameStarted);
+    final var newSetStarted = this.addSetPoints(result.winner(), result.points());
+    this.startNewRoundIfNeeded(newSetStarted);
 
     this.refreshActionDeadline();
   }
@@ -384,8 +384,8 @@ public final class Match extends AggregateBase<MatchId> {
         result.winner(), result.points());
     this.collectRoundEvents();
 
-    final var newGameStarted = this.addGamePoints(result.winner(), result.points());
-    this.startNewRoundIfNeeded(newGameStarted);
+    final var newSetStarted = this.addSetPoints(result.winner(), result.points());
+    this.startNewRoundIfNeeded(newSetStarted);
 
     this.refreshActionDeadline();
   }
@@ -411,7 +411,7 @@ public final class Match extends AggregateBase<MatchId> {
         playerId, result.winner(), result.pointsWon());
     this.collectRoundEvents();
 
-    this.addGamePoints(result.winner(), result.pointsWon());
+    this.addSetPoints(result.winner(), result.pointsWon());
 
     this.refreshActionDeadline();
   }
@@ -425,7 +425,7 @@ public final class Match extends AggregateBase<MatchId> {
         result.winner(), result.points());
     this.collectRoundEvents();
 
-    this.addGamePoints(result.winner(), result.points());
+    this.addSetPoints(result.winner(), result.points());
 
     this.refreshActionDeadline();
   }
@@ -492,7 +492,7 @@ public final class Match extends AggregateBase<MatchId> {
         this.resolvePlayer(winnerSeat));
     this.addTransitionalEvent(
         new MatchAbandonedEvent(this.id, this.playerOne, this.playerTwo, winnerSeat, abandonerSeat,
-            this.gamesWonPlayerOne, this.gamesWonPlayerTwo));
+            this.setsWonPlayerOne, this.setsWonPlayerTwo));
 
     this.refreshActionDeadline();
   }
@@ -559,7 +559,7 @@ public final class Match extends AggregateBase<MatchId> {
     LOGGER.info("Match forfeited by timeout: matchId={}, winner={}", this.id, winner);
     this.addTransitionalEvent(
         new MatchForfeitedEvent(this.id, this.playerOne, this.playerTwo, winningSeat,
-            this.gamesWonPlayerOne, this.gamesWonPlayerTwo));
+            this.setsWonPlayerOne, this.setsWonPlayerTwo));
 
     this.refreshActionDeadline();
   }
@@ -567,11 +567,11 @@ public final class Match extends AggregateBase<MatchId> {
   private void finishAdministrativeWin(final PlayerSeat winningSeat) {
 
     if (winningSeat == PlayerSeat.PLAYER_ONE) {
-      this.gamesWonPlayerOne = this.rules.gamesToWin();
-      this.gamesWonPlayerTwo = Math.min(this.gamesWonPlayerTwo, this.rules.gamesToWin() - 1);
+      this.setsWonPlayerOne = this.rules.setsToWin();
+      this.setsWonPlayerTwo = Math.min(this.setsWonPlayerTwo, this.rules.setsToWin() - 1);
     } else {
-      this.gamesWonPlayerTwo = this.rules.gamesToWin();
-      this.gamesWonPlayerOne = Math.min(this.gamesWonPlayerOne, this.rules.gamesToWin() - 1);
+      this.setsWonPlayerTwo = this.rules.setsToWin();
+      this.setsWonPlayerOne = Math.min(this.setsWonPlayerOne, this.rules.setsToWin() - 1);
     }
 
     this.status = MatchStatus.FINISHED;
@@ -583,27 +583,27 @@ public final class Match extends AggregateBase<MatchId> {
     return seat == PlayerSeat.PLAYER_ONE ? this.playerOne : this.playerTwo;
   }
 
-  private void startNewRoundIfNeeded(final boolean newGameStarted) {
+  private void startNewRoundIfNeeded(final boolean newSetStarted) {
 
-    if (!newGameStarted && this.status == MatchStatus.IN_PROGRESS) {
+    if (!newSetStarted && this.status == MatchStatus.IN_PROGRESS) {
       this.startNewRound();
     }
   }
 
-  private void startNewGame() {
+  private void startNewSet() {
 
-    final var state = MatchLifecyclePolicy.startNextGame(this.gameNumber, this.playerOne,
+    final var state = MatchLifecyclePolicy.startNextSet(this.setNumber, this.playerOne,
         this.playerTwo);
-    this.gameNumber = state.gameNumber();
+    this.setNumber = state.setNumber();
     this.scorePlayerOne = state.scorePlayerOne();
     this.scorePlayerTwo = state.scorePlayerTwo();
     this.roundNumber = state.roundNumber();
-    this.firstManoOfGame = state.firstManoOfGame();
+    this.firstManoOfSet = state.firstManoOfSet();
 
-    LOGGER.info("Game started: matchId={}, gameNumber={}, firstMano={}", this.id, this.gameNumber,
-        this.firstManoOfGame);
+    LOGGER.info("Set started: matchId={}, setNumber={}, firstMano={}", this.id, this.setNumber,
+        this.firstManoOfSet);
     this.addTransitionalEvent(
-        new GameStartedEvent(this.id, this.playerOne, this.playerTwo, this.gameNumber));
+        new SetStartedEvent(this.id, this.playerOne, this.playerTwo, this.setNumber));
     this.startNewRound();
   }
 
@@ -611,7 +611,7 @@ public final class Match extends AggregateBase<MatchId> {
 
     this.status = MatchStatus.IN_PROGRESS;
     LOGGER.info("Match moved to IN_PROGRESS: matchId={}", this.id);
-    this.startNewGame();
+    this.startNewSet();
 
     this.refreshActionDeadline();
   }
@@ -619,22 +619,22 @@ public final class Match extends AggregateBase<MatchId> {
   private void startNewRound() {
 
     final var nextRoundNumber = this.roundNumber + 1;
-    final var mano = MatchLifecyclePolicy.resolveRoundMano(nextRoundNumber, this.firstManoOfGame,
+    final var mano = MatchLifecyclePolicy.resolveRoundMano(nextRoundNumber, this.firstManoOfSet,
         this.playerOne, this.playerTwo);
     this.roundNumber = nextRoundNumber;
 
     this.currentRound = Round.create(this.roundNumber, mano, this.playerOne, this.playerTwo);
-    LOGGER.debug("Round started: matchId={}, gameNumber={}, roundNumber={}, mano={}", this.id,
-        this.gameNumber, this.roundNumber, mano);
+    LOGGER.debug("Round started: matchId={}, setNumber={}, roundNumber={}, mano={}", this.id,
+        this.setNumber, this.roundNumber, mano);
     this.collectRoundEvents();
   }
 
-  private boolean addGamePoints(final PlayerId winner, final int points) {
+  private boolean addSetPoints(final PlayerId winner, final int points) {
 
-    final var gameBefore = this.gameNumber;
+    final var setBefore = this.setNumber;
 
     final var progression = MatchProgressionService.applyPoints(this.scorePlayerOne,
-        this.scorePlayerTwo, this.gamesWonPlayerOne, this.gamesWonPlayerTwo, this.playerOne,
+        this.scorePlayerTwo, this.setsWonPlayerOne, this.setsWonPlayerTwo, this.playerOne,
         this.playerTwo, this.rules, winner, points);
 
     this.scorePlayerOne = progression.scorePlayerOne();
@@ -647,30 +647,30 @@ public final class Match extends AggregateBase<MatchId> {
         new ScoreChangedEvent(this.id, this.playerOne, this.playerTwo, this.scorePlayerOne,
             this.scorePlayerTwo));
 
-    if (progression.gameOver()) {
-      this.gamesWonPlayerOne = progression.gamesWonPlayerOne();
-      this.gamesWonPlayerTwo = progression.gamesWonPlayerTwo();
+    if (progression.setOver()) {
+      this.setsWonPlayerOne = progression.setsWonPlayerOne();
+      this.setsWonPlayerTwo = progression.setsWonPlayerTwo();
 
       this.addTransitionalEvent(
-          new GameScoreChangedEvent(this.id, this.playerOne, this.playerTwo, this.gamesWonPlayerOne,
-              this.gamesWonPlayerTwo));
+          new SetScoreChangedEvent(this.id, this.playerOne, this.playerTwo, this.setsWonPlayerOne,
+              this.setsWonPlayerTwo));
 
-      LOGGER.info("Game resolved: matchId={}, gameWinner={}, gamesWon={} - {}", this.id,
-          progression.gameWinner(), this.gamesWonPlayerOne, this.gamesWonPlayerTwo);
+      LOGGER.info("Set resolved: matchId={}, setWinner={}, setsWon={} - {}", this.id,
+          progression.setWinner(), this.setsWonPlayerOne, this.setsWonPlayerTwo);
 
       if (progression.matchFinished()) {
         this.status = MatchStatus.FINISHED;
         this.currentRound = null;
-        LOGGER.info("Match finished: matchId={}, winner={}, finalGames={} - {}", this.id,
-            progression.gameWinner(), this.gamesWonPlayerOne, this.gamesWonPlayerTwo);
+        LOGGER.info("Match finished: matchId={}, winner={}, finalSets={} - {}", this.id,
+            progression.setWinner(), this.setsWonPlayerOne, this.setsWonPlayerTwo);
         this.addTransitionalEvent(new MatchFinishedEvent(this.id, this.playerOne, this.playerTwo,
-            this.seatOf(progression.gameWinner()), this.gamesWonPlayerOne, this.gamesWonPlayerTwo));
+            this.seatOf(progression.setWinner()), this.setsWonPlayerOne, this.setsWonPlayerTwo));
       } else {
-        this.startNewGame();
+        this.startNewSet();
       }
     }
 
-    return this.gameNumber != gameBefore;
+    return this.setNumber != setBefore;
   }
 
   private PlayerSeat seatOf(final PlayerId playerId) {
@@ -752,14 +752,14 @@ public final class Match extends AggregateBase<MatchId> {
     return this.joinCode;
   }
 
-  public int getGamesWonPlayerOne() {
+  public int getSetsWonPlayerOne() {
 
-    return this.gamesWonPlayerOne;
+    return this.setsWonPlayerOne;
   }
 
-  public int getGamesWonPlayerTwo() {
+  public int getSetsWonPlayerTwo() {
 
-    return this.gamesWonPlayerTwo;
+    return this.setsWonPlayerTwo;
   }
 
   public int getScorePlayerOne() {
@@ -881,7 +881,7 @@ public final class Match extends AggregateBase<MatchId> {
     if (this.status != MatchStatus.FINISHED) {
       return null;
     }
-    return this.gamesWonPlayerOne >= this.rules.gamesToWin() ? this.playerOne : this.playerTwo;
+    return this.setsWonPlayerOne >= this.rules.setsToWin() ? this.playerOne : this.playerTwo;
   }
 
   Round getCurrentRound() {
@@ -899,14 +899,14 @@ public final class Match extends AggregateBase<MatchId> {
     return this.rules.forfeitsOnInactivity();
   }
 
-  public int getGamesToPlay() {
+  public int getSetsToPlay() {
 
-    return this.rules.gamesToWin() * 2 - 1;
+    return this.rules.setsToWin() * 2 - 1;
   }
 
-  int getGameNumber() {
+  int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
   int getRoundNumber() {
@@ -914,9 +914,9 @@ public final class Match extends AggregateBase<MatchId> {
     return this.roundNumber;
   }
 
-  PlayerId getFirstManoOfGame() {
+  PlayerId getFirstManoOfSet() {
 
-    return this.firstManoOfGame;
+    return this.firstManoOfSet;
   }
 
   public Instant getLastActivityAt() {

@@ -5,7 +5,7 @@ import com.villo.truco.domain.shared.valueobjects.MatchId;
 import java.time.Instant;
 import java.util.Objects;
 
-public record RecordedDecision(MatchId matchId, long stateVersion, int gameNumber, int roundNumber,
+public record RecordedDecision(MatchId matchId, long stateVersion, int setNumber, int roundNumber,
                                ActorSeat actorSeat, ActorType actorType, RecordedAction action,
                                MatchSnapshot snapshotBefore, MatchSnapshot snapshotAfter,
                                DecisionContext context, Instant occurredAt, int schemaVersion) {

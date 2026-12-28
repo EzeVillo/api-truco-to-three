@@ -90,7 +90,7 @@ class HttpSecurityIntegrationTest {
   @Test
   void shouldRequireAuthForCreateMatchEndpoint() throws Exception {
 
-    final var body = "{\"gamesToPlay\":3}";
+    final var body = "{\"setsToPlay\":3}";
     final var request = HttpRequest.newBuilder(URI.create(this.baseUrl() + "/api/matches"))
         .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body))
         .build();

@@ -48,7 +48,7 @@ public final class CreateBotVsBotMatchCommandHandler implements CreateBotVsBotMa
       throw new BotNotFoundException(command.botTwoId());
     }
 
-    final var rules = MatchRules.fromGamesToPlay(command.gamesToPlay(), false);
+    final var rules = MatchRules.fromSetsToPlay(command.setsToPlay(), false);
     final var match = Match.createReady(command.botOneId(), command.botTwoId(), rules);
 
     match.startMatch(command.botOneId());

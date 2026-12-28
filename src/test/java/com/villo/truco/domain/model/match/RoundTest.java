@@ -98,7 +98,7 @@ class RoundTest {
   }
 
   @Test
-  void roundShouldNotBeFinishedMidGame() {
+  void roundShouldNotBeFinishedMidSet() {
 
     this.playFullHand();
 

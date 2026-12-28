@@ -11,7 +11,7 @@ import com.villo.truco.domain.model.cup.valueobjects.CupId;
 import com.villo.truco.domain.ports.CupQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -35,7 +35,7 @@ class GetCupStateQueryHandlerTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(player, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(player, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);
@@ -107,7 +107,7 @@ class GetCupStateQueryHandlerTest {
 
     final var owner = PlayerId.generate();
     final var stranger = PlayerId.generate();
-    final var cup = Cup.create(owner, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(owner, 4, SetsToPlay.of(3), Visibility.PRIVATE);
 
     final var handler = new GetCupStateQueryHandler(new CupResolver(new CupQueryRepository() {
       @Override

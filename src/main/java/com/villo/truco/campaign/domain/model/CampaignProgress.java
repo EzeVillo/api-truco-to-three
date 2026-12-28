@@ -118,14 +118,14 @@ public final class CampaignProgress extends AggregateBase<PlayerId> {
     return this.activeChallenge != null && this.activeChallenge.matchId().equals(matchId);
   }
 
-  public void resolveChallengeWon(final MatchId matchId, final int gamesWonPlayer,
-      final int gamesWonRival, final CampaignLadder ladder) {
+  public void resolveChallengeWon(final MatchId matchId, final int setsWonPlayer,
+      final int setsWonRival, final CampaignLadder ladder) {
 
     Objects.requireNonNull(ladder, "ladder cannot be null");
     final var challenge = this.requireActiveChallenge(matchId);
 
     final var previousPosition = ladder.positionFor(this.points);
-    final var pointsAwarded = CampaignScoringPolicy.pointsForVictory(gamesWonPlayer, gamesWonRival);
+    final var pointsAwarded = CampaignScoringPolicy.pointsForVictory(setsWonPlayer, setsWonRival);
     this.points = this.points.plus(pointsAwarded);
     this.recordResult(challenge.rivalId(), CampaignRivalRecord::withWin);
     this.activeChallenge = null;
@@ -135,23 +135,23 @@ public final class CampaignProgress extends AggregateBase<PlayerId> {
         new CampaignChallengeWonEvent(this.id, challenge.rivalId(), matchId, pointsAwarded,
             this.points.value(), previousPosition, newPosition));
 
-    final var decidingGameNumber = gamesWonPlayer + gamesWonRival;
+    final var decidingSetNumber = setsWonPlayer + setsWonRival;
 
     if (newPosition == 1 && !this.topOneReached) {
       this.topOneReached = true;
-      this.addDomainEvent(new CampaignTopOneReachedEvent(this.id, matchId, decidingGameNumber));
+      this.addDomainEvent(new CampaignTopOneReachedEvent(this.id, matchId, decidingSetNumber));
     }
 
     if (!this.allRivalsDefeated && this.hasDefeatedAllRivals(ladder)) {
       this.allRivalsDefeated = true;
-      this.addDomainEvent(new CampaignAllRivalsDefeatedEvent(this.id, matchId, decidingGameNumber));
+      this.addDomainEvent(new CampaignAllRivalsDefeatedEvent(this.id, matchId, decidingSetNumber));
     }
 
-    this.evaluateCasualUnlocks(challenge.rivalId(), matchId, decidingGameNumber, ladder);
+    this.evaluateCasualUnlocks(challenge.rivalId(), matchId, decidingSetNumber, ladder);
   }
 
   private void evaluateCasualUnlocks(final PlayerId rivalId, final MatchId matchId,
-      final int decidingGameNumber, final CampaignLadder ladder) {
+      final int decidingSetNumber, final CampaignLadder ladder) {
 
     final var record = this.rivalRecords.getOrDefault(rivalId, CampaignRivalRecord.EMPTY);
     if (!record.isFavorableBy(CASUAL_UNLOCK_THRESHOLD) || this.unlockedCasualBots.contains(
@@ -161,12 +161,12 @@ public final class CampaignProgress extends AggregateBase<PlayerId> {
 
     this.unlockedCasualBots.add(rivalId);
     this.addDomainEvent(
-        new CampaignBotUnlockedForCasualEvent(this.id, rivalId, matchId, decidingGameNumber));
+        new CampaignBotUnlockedForCasualEvent(this.id, rivalId, matchId, decidingSetNumber));
 
     if (!this.allCasualBotsUnlocked && this.unlockedCasualBots.size() == ladder.bots().size()) {
       this.allCasualBotsUnlocked = true;
       this.addDomainEvent(
-          new AllCampaignBotsUnlockedForCasualEvent(this.id, matchId, decidingGameNumber));
+          new AllCampaignBotsUnlockedForCasualEvent(this.id, matchId, decidingSetNumber));
     }
   }
 

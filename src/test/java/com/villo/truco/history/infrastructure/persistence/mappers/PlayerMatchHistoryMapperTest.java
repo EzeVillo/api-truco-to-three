@@ -41,8 +41,8 @@ class PlayerMatchHistoryMapperTest {
     assertThat(entry.opponentId()).isEqualTo(opponent);
     assertThat(entry.outcome()).isEqualTo(MatchOutcome.LOST);
     assertThat(entry.endReason()).isEqualTo(MatchEndReason.ABANDONED);
-    assertThat(entry.ownGamesWon()).isEqualTo(1);
-    assertThat(entry.opponentGamesWon()).isEqualTo(3);
+    assertThat(entry.ownSetsWon()).isEqualTo(1);
+    assertThat(entry.opponentSetsWon()).isEqualTo(3);
     assertThat(entry.endedAt()).isEqualTo(endedAt);
   }
 

@@ -8,15 +8,15 @@ public final class CampaignBotUnlockedForCasualEvent extends CampaignDomainEvent
 
   private final PlayerId rivalId;
   private final MatchId matchId;
-  private final int gameNumber;
+  private final int setNumber;
 
   public CampaignBotUnlockedForCasualEvent(final PlayerId playerId, final PlayerId rivalId,
-      final MatchId matchId, final int gameNumber) {
+      final MatchId matchId, final int setNumber) {
 
     super("CAMPAIGN_BOT_UNLOCKED_FOR_CASUAL", playerId);
     this.rivalId = Objects.requireNonNull(rivalId);
     this.matchId = Objects.requireNonNull(matchId);
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public PlayerId getRivalId() {
@@ -29,9 +29,9 @@ public final class CampaignBotUnlockedForCasualEvent extends CampaignDomainEvent
     return this.matchId;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
 }

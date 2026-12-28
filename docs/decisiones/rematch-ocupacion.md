@@ -40,12 +40,12 @@ de la feature 009), no alcanza con `PlayerJoinedEvent`:
 - `PlayerJoinedEvent` solo se emite cuando un **segundo** jugador se une a un match existente
   (`Match.joinPrivate`/`joinPublic`). El **creador** nunca lo dispara.
 - **Bot match** (`CreateBotMatchCommandHandler`) y **quick match** (`Match.quickMatch`) usan
-  `createReady`/constructor + `startInternal` y emiten `GameStartedEvent`, **nunca**
+  `createReady`/constructor + `startInternal` y emiten `SetStartedEvent`, **nunca**
   `PlayerJoinedEvent`.
-- `GameStartedEvent` se emite **por cada juego** (`gameNumber` incrementa). El primer juego
-  (`gameNumber == 1`) marca el inicio real del match (entra en `IN_PROGRESS` por primera vez).
+- `SetStartedEvent` se emite **por cada juego** (`setNumber` incrementa). El primer juego
+  (`setNumber == 1`) marca el inicio real del match (entra en `IN_PROGRESS` por primera vez).
 
-**Regla:** "entró a un match" = `PlayerJoinedEvent` **OR** `GameStartedEvent` con `gameNumber == 1`.
+**Regla:** "entró a un match" = `PlayerJoinedEvent` **OR** `SetStartedEvent` con `setNumber == 1`.
 Las partidas de torneo (liga/copa) se cubren aparte vía los eventos `*MatchActivated`/`*Started` de
 esos dominios.
 

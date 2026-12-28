@@ -15,9 +15,9 @@ public final class MatchRehydrator {
 
     return Match.reconstruct(snapshot.id(), snapshot.playerOne(), snapshot.playerTwo(),
         snapshot.joinCode(), snapshot.rules(), snapshot.visibility(), snapshot.status(),
-        snapshot.gamesWonPlayerOne(), snapshot.gamesWonPlayerTwo(), snapshot.gameNumber(),
+        snapshot.setsWonPlayerOne(), snapshot.setsWonPlayerTwo(), snapshot.setNumber(),
         snapshot.scorePlayerOne(), snapshot.scorePlayerTwo(), snapshot.roundNumber(),
-        snapshot.readyPlayerOne(), snapshot.readyPlayerTwo(), snapshot.firstManoOfGame(),
+        snapshot.readyPlayerOne(), snapshot.readyPlayerTwo(), snapshot.firstManoOfSet(),
         currentRound, snapshot.lastActivityAt(), snapshot.stateVersion());
   }
 

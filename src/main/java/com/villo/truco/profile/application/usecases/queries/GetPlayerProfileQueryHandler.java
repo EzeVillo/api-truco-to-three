@@ -37,7 +37,7 @@ public final class GetPlayerProfileQueryHandler implements GetPlayerProfileUseCa
 
     final var achievements = profile.getUnlockedAchievements().stream().map(
         a -> new UnlockedAchievementDTO(a.achievementCode(), a.unlockedAt(), a.matchId().value(),
-            a.gameNumber())).toList();
+            a.setNumber())).toList();
 
     final var statsDTO = new PlayerStatsDTO(stats.matchesPlayed(), stats.matchesWon(),
         stats.matchesLost(), stats.winRate());

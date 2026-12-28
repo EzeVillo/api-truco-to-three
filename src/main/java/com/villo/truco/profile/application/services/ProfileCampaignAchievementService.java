@@ -28,26 +28,26 @@ public final class ProfileCampaignAchievementService {
 
     switch (event) {
       case CampaignTopOneReachedEvent e ->
-          this.unlock(e, AchievementCode.REACH_CAMPAIGN_TOP_ONE, e.getMatchId(), e.getGameNumber());
+          this.unlock(e, AchievementCode.REACH_CAMPAIGN_TOP_ONE, e.getMatchId(), e.getSetNumber());
       case CampaignAllRivalsDefeatedEvent e ->
           this.unlock(e, AchievementCode.DEFEAT_ALL_CAMPAIGN_RIVALS, e.getMatchId(),
-              e.getGameNumber());
+              e.getSetNumber());
       case AllCampaignBotsUnlockedForCasualEvent e ->
           this.unlock(e, AchievementCode.UNLOCK_ALL_CAMPAIGN_BOTS_IN_CASUAL, e.getMatchId(),
-              e.getGameNumber());
+              e.getSetNumber());
       default -> {
       }
     }
   }
 
   private void unlock(final CampaignDomainEvent event, final AchievementCode achievementCode,
-      final MatchId matchId, final int gameNumber) {
+      final MatchId matchId, final int setNumber) {
 
     final var profile = this.playerProfileRepository.findByPlayerId(event.getPlayerId())
         .orElseGet(() -> PlayerProfile.create(event.getPlayerId()));
 
     final var unlocked = profile.unlock(achievementCode, Instant.ofEpochMilli(event.getTimestamp()),
-        matchId, gameNumber);
+        matchId, setNumber);
     if (!unlocked) {
       return;
     }

@@ -2,7 +2,7 @@ package com.villo.truco.infrastructure.persistence.repositories;
 
 import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,14 +12,14 @@ import org.springframework.stereotype.Component;
 @Component
 public final class InMemoryQuickMatchQueueAdapter implements QuickMatchQueuePort {
 
-  private final ConcurrentHashMap<GamesToPlay, ConcurrentLinkedDeque<QuickMatchTicket>> queues = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<SetsToPlay, ConcurrentLinkedDeque<QuickMatchTicket>> queues = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<PlayerId, QuickMatchTicket> byPlayer = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, PlayerId> bySessionId = new ConcurrentHashMap<>();
 
   @Override
   public void enqueue(final QuickMatchTicket ticket) {
 
-    final var deque = queues.computeIfAbsent(ticket.gamesToPlay(),
+    final var deque = queues.computeIfAbsent(ticket.setsToPlay(),
         k -> new ConcurrentLinkedDeque<>());
     synchronized (deque) {
       deque.addLast(ticket);
@@ -37,7 +37,7 @@ public final class InMemoryQuickMatchQueueAdapter implements QuickMatchQueuePort
     if (ticket == null) {
       return Optional.empty();
     }
-    final var deque = queues.get(ticket.gamesToPlay());
+    final var deque = queues.get(ticket.setsToPlay());
     if (deque != null) {
       synchronized (deque) {
         deque.remove(ticket);
@@ -51,9 +51,9 @@ public final class InMemoryQuickMatchQueueAdapter implements QuickMatchQueuePort
 
   @Override
   public Optional<QuickMatchTicket> tryMatchOpponent(final PlayerId enqueuingPlayer,
-      final GamesToPlay gamesToPlay) {
+      final SetsToPlay setsToPlay) {
 
-    final var deque = queues.get(gamesToPlay);
+    final var deque = queues.get(setsToPlay);
     if (deque == null) {
       return Optional.empty();
     }

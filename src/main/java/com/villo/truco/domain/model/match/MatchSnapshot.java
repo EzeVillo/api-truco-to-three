@@ -10,10 +10,10 @@ import java.time.Instant;
 
 public record MatchSnapshot(MatchId id, PlayerId playerOne, PlayerId playerTwo, JoinCode joinCode,
                             MatchRules rules, Visibility visibility, MatchStatus status,
-                            int gamesWonPlayerOne, int gamesWonPlayerTwo, int gameNumber,
+                            int setsWonPlayerOne, int setsWonPlayerTwo, int setNumber,
                             int scorePlayerOne, int scorePlayerTwo, int roundNumber,
                             boolean readyPlayerOne, boolean readyPlayerTwo,
-                            PlayerId firstManoOfGame, RoundSnapshot currentRound,
+                            PlayerId firstManoOfSet, RoundSnapshot currentRound,
                             Instant lastActivityAt, long stateVersion) {
 
 }

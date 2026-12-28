@@ -34,7 +34,7 @@ public final class PublicCupLobbyDTOAssembler {
   private PublicCupLobbyDTO assemble(final Cup cup, final Map<PlayerId, String> actorNames) {
 
     return new PublicCupLobbyDTO(cup.getId().value().toString(), actorNames.get(cup.getCreator()),
-        cup.getGamesToPlay().value(), cup.getNumberOfPlayers(), cup.getParticipants().size(),
+        cup.getSetsToPlay().value(), cup.getNumberOfPlayers(), cup.getParticipants().size(),
         cup.getStatus().name(), cup.getJoinCode().value());
   }
 

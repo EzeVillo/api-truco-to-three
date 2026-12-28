@@ -15,9 +15,9 @@ public final class MatchSnapshotExtractor {
 
     return new MatchSnapshot(match.getId(), match.getPlayerOne(), match.getPlayerTwo(),
         match.getJoinCode(), match.getRules(), match.getVisibility(), match.getStatus(),
-        match.getGamesWonPlayerOne(), match.getGamesWonPlayerTwo(), match.getGameNumber(),
+        match.getSetsWonPlayerOne(), match.getSetsWonPlayerTwo(), match.getSetNumber(),
         match.getScorePlayerOne(), match.getScorePlayerTwo(), match.getRoundNumber(),
-        match.isReadyPlayerOne(), match.isReadyPlayerTwo(), match.getFirstManoOfGame(),
+        match.isReadyPlayerOne(), match.isReadyPlayerTwo(), match.getFirstManoOfSet(),
         roundSnapshot, null, match.getStateVersion());
   }
 

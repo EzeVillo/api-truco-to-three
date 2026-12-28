@@ -15,7 +15,7 @@ import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -46,14 +46,14 @@ class TimeoutIdleMatchesCommandHandlerTest {
 
   private Match waitingMatch() {
 
-    return Match.create(playerOne, MatchRules.fromGamesToPlay(GamesToPlay.of(5), true),
+    return Match.create(playerOne, MatchRules.fromSetsToPlay(SetsToPlay.of(5), true),
         Visibility.PRIVATE);
   }
 
   private Match readyMatch() {
 
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     match.clearDomainEvents();
     return match;
   }
@@ -61,7 +61,7 @@ class TimeoutIdleMatchesCommandHandlerTest {
   private Match inProgressMatch() {
 
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(5), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
     match.startMatch(playerOne);
     match.startMatch(playerTwo);
     match.clearDomainEvents();

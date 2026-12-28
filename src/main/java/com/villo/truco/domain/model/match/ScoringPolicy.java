@@ -5,56 +5,56 @@ import com.villo.truco.domain.shared.valueobjects.PlayerId;
 
 final class ScoringPolicy {
 
-  private static final int POINTS_TO_WIN_GAME = 3;
+  private static final int POINTS_TO_WIN_SET = 3;
 
   private ScoringPolicy() {
 
   }
 
-  static int pointsToWinGame() {
+  static int pointsToWinSet() {
 
-    return POINTS_TO_WIN_GAME;
+    return POINTS_TO_WIN_SET;
   }
 
-  static GameEvaluation evaluate(final int scorePlayerOne, final int scorePlayerTwo,
-      final int gamesWonPlayerOne, final int gamesWonPlayerTwo, final PlayerId playerOne,
+  static SetEvaluation evaluate(final int scorePlayerOne, final int scorePlayerTwo,
+      final int setsWonPlayerOne, final int setsWonPlayerTwo, final PlayerId playerOne,
       final PlayerId playerTwo, final MatchRules rules) {
 
-    final boolean oneExceeded = scorePlayerOne > POINTS_TO_WIN_GAME;
-    final boolean twoExceeded = scorePlayerTwo > POINTS_TO_WIN_GAME;
-    final boolean oneWon = scorePlayerOne == POINTS_TO_WIN_GAME;
-    final boolean twoWon = scorePlayerTwo == POINTS_TO_WIN_GAME;
+    final boolean oneExceeded = scorePlayerOne > POINTS_TO_WIN_SET;
+    final boolean twoExceeded = scorePlayerTwo > POINTS_TO_WIN_SET;
+    final boolean oneWon = scorePlayerOne == POINTS_TO_WIN_SET;
+    final boolean twoWon = scorePlayerTwo == POINTS_TO_WIN_SET;
 
-    final PlayerId gameWinner;
+    final PlayerId setWinner;
     if (oneExceeded) {
-      gameWinner = playerTwo;
+      setWinner = playerTwo;
     } else if (twoExceeded) {
-      gameWinner = playerOne;
+      setWinner = playerOne;
     } else if (oneWon) {
-      gameWinner = playerOne;
+      setWinner = playerOne;
     } else if (twoWon) {
-      gameWinner = playerTwo;
+      setWinner = playerTwo;
     } else {
-      return GameEvaluation.NO_WINNER;
+      return SetEvaluation.NO_WINNER;
     }
 
-    final int projectedGamesOne =
-        gameWinner.equals(playerOne) ? gamesWonPlayerOne + 1 : gamesWonPlayerOne;
-    final int projectedGamesTwo =
-        gameWinner.equals(playerTwo) ? gamesWonPlayerTwo + 1 : gamesWonPlayerTwo;
+    final int projectedSetsOne =
+        setWinner.equals(playerOne) ? setsWonPlayerOne + 1 : setsWonPlayerOne;
+    final int projectedSetsTwo =
+        setWinner.equals(playerTwo) ? setsWonPlayerTwo + 1 : setsWonPlayerTwo;
     final boolean matchFinished =
-        projectedGamesOne >= rules.gamesToWin() || projectedGamesTwo >= rules.gamesToWin();
+        projectedSetsOne >= rules.setsToWin() || projectedSetsTwo >= rules.setsToWin();
 
-    return new GameEvaluation(gameWinner, matchFinished);
+    return new SetEvaluation(setWinner, matchFinished);
   }
 
-  record GameEvaluation(PlayerId gameWinner, boolean matchFinished) {
+  record SetEvaluation(PlayerId setWinner, boolean matchFinished) {
 
-    static final GameEvaluation NO_WINNER = new GameEvaluation(null, false);
+    static final SetEvaluation NO_WINNER = new SetEvaluation(null, false);
 
-    public boolean isGameOver() {
+    public boolean isSetOver() {
 
-      return this.gameWinner != null;
+      return this.setWinner != null;
     }
 
   }

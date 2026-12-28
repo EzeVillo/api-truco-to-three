@@ -7,14 +7,14 @@ import java.util.Objects;
 public final class AllCampaignBotsUnlockedForCasualEvent extends CampaignDomainEvent {
 
   private final MatchId matchId;
-  private final int gameNumber;
+  private final int setNumber;
 
   public AllCampaignBotsUnlockedForCasualEvent(final PlayerId playerId, final MatchId matchId,
-      final int gameNumber) {
+      final int setNumber) {
 
     super("CAMPAIGN_ALL_BOTS_UNLOCKED_FOR_CASUAL", playerId);
     this.matchId = Objects.requireNonNull(matchId);
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public MatchId getMatchId() {
@@ -22,9 +22,9 @@ public final class AllCampaignBotsUnlockedForCasualEvent extends CampaignDomainE
     return this.matchId;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
 }

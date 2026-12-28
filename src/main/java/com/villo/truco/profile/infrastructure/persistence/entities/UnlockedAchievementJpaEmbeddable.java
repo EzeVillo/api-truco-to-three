@@ -17,8 +17,8 @@ public class UnlockedAchievementJpaEmbeddable {
   @Column(name = "match_id", nullable = false)
   private UUID matchId;
 
-  @Column(name = "game_number", nullable = false)
-  private int gameNumber;
+  @Column(name = "set_number", nullable = false)
+  private int setNumber;
 
   public String getAchievementCode() {
 
@@ -50,14 +50,14 @@ public class UnlockedAchievementJpaEmbeddable {
     this.matchId = matchId;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return this.gameNumber;
+    return this.setNumber;
   }
 
-  public void setGameNumber(final int gameNumber) {
+  public void setSetNumber(final int setNumber) {
 
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
 }

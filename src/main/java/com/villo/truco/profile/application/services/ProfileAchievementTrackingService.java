@@ -5,7 +5,7 @@ import com.villo.truco.domain.model.match.events.CardPlayedEvent;
 import com.villo.truco.domain.model.match.events.EnvidoCalledEvent;
 import com.villo.truco.domain.model.match.events.EnvidoResolvedEvent;
 import com.villo.truco.domain.model.match.events.FoldedEvent;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.HandResolvedEvent;
 import com.villo.truco.domain.model.match.events.MatchDomainEvent;
 import com.villo.truco.domain.model.match.events.MatchEventEnvelope;
@@ -83,7 +83,7 @@ public final class ProfileAchievementTrackingService {
           playerId -> this.playerProfileRepository.findByPlayerId(playerId)
               .orElseGet(() -> PlayerProfile.create(playerId)));
       profile.unlock(decision.achievementCode(), unlockedAt, event.getMatchId(),
-          tracker.getCurrentGameNumber());
+          tracker.getCurrentSetNumber());
     }
 
     for (final var profile : profilesByPlayer.values()) {
@@ -101,7 +101,7 @@ public final class ProfileAchievementTrackingService {
 
     return this.matchAchievementTrackerRepository.findByMatchId(event.getMatchId())
         .orElseGet(() -> {
-          if (!(inner instanceof GameStartedEvent)) {
+          if (!(inner instanceof SetStartedEvent)) {
             return null;
           }
           return MatchAchievementTracker.create(event.getMatchId(), event.getPlayerOne(),
@@ -121,7 +121,7 @@ public final class ProfileAchievementTrackingService {
       final DomainEventBase innerEvent) {
 
     switch (innerEvent) {
-      case GameStartedEvent event -> tracker.onGameStarted(event.getGameNumber());
+      case SetStartedEvent event -> tracker.onSetStarted(event.getSetNumber());
       case RoundStartedEvent event -> tracker.onRoundStarted(event.getManoSeat());
       case EnvidoCalledEvent event -> tracker.onEnvidoCalled(event.getCall());
       case EnvidoResolvedEvent event ->

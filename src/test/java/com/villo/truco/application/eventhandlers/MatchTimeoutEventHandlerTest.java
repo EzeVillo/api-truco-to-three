@@ -13,7 +13,7 @@ import com.villo.truco.application.ports.out.timeout.TimeoutKey;
 import com.villo.truco.application.ports.out.timeout.TimeoutScheduler;
 import com.villo.truco.application.timeout.MatchTimeoutPhasePolicy;
 import com.villo.truco.domain.model.match.events.ActionDeadlineSetEvent;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchDomainEvent;
 import com.villo.truco.domain.model.match.events.MatchEventEnvelope;
 import com.villo.truco.domain.model.match.events.MatchFinishedEvent;
@@ -70,7 +70,7 @@ class MatchTimeoutEventHandlerTest {
 
     final var before = Instant.now();
     handler.handle(
-        stamped(new GameStartedEvent(matchId, playerOne, playerTwo, 1), MatchStatus.IN_PROGRESS));
+        stamped(new SetStartedEvent(matchId, playerOne, playerTwo, 1), MatchStatus.IN_PROGRESS));
 
     final var deadline = captureScheduledDeadline();
     assertThat(deadline).isBetween(before.plus(PLAY_TIMEOUT).minusSeconds(5),
@@ -109,7 +109,7 @@ class MatchTimeoutEventHandlerTest {
   void cancelTimeoutWhenMatchCancelled() {
 
     handler.handle(
-        stamped(new GameStartedEvent(matchId, playerOne, playerTwo, 1), MatchStatus.CANCELLED));
+        stamped(new SetStartedEvent(matchId, playerOne, playerTwo, 1), MatchStatus.CANCELLED));
 
     verify(timeoutScheduler).cancel(expectedKey());
     verify(timeoutScheduler, never()).schedule(any(), any(), any());
@@ -119,7 +119,7 @@ class MatchTimeoutEventHandlerTest {
   @DisplayName("No programa timeout y cancela cuando el match no forfeitea por inactividad (vs bot)")
   void cancelsAndDoesNotScheduleWhenNoInactivityForfeit() {
 
-    final var event = new GameStartedEvent(matchId, playerOne, playerTwo, 1);
+    final var event = new SetStartedEvent(matchId, playerOne, playerTwo, 1);
     event.setMatchStatus(MatchStatus.IN_PROGRESS);
     event.setForfeitsOnInactivity(false);
 
@@ -145,7 +145,7 @@ class MatchTimeoutEventHandlerTest {
   @DisplayName("Debe programar timeout cuando el evento llega en sobre")
   void scheduleTimeoutOnEnvelopedEvent() {
 
-    final var inner = new GameStartedEvent(matchId, playerOne, playerTwo, 1);
+    final var inner = new SetStartedEvent(matchId, playerOne, playerTwo, 1);
     final var envelope = stamped(new MatchEventEnvelope(matchId, playerOne, playerTwo, inner),
         MatchStatus.IN_PROGRESS);
 

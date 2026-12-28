@@ -34,20 +34,20 @@ public class MatchJpaEntity {
   @Column(nullable = false)
   private String status;
 
-  @Column(name = "games_to_win", nullable = false)
-  private int gamesToWin;
+  @Column(name = "sets_to_win", nullable = false)
+  private int setsToWin;
 
   @Column(name = "forfeits_on_inactivity", nullable = false)
   private boolean forfeitsOnInactivity;
 
-  @Column(name = "games_won_player_one", nullable = false)
-  private int gamesWonPlayerOne;
+  @Column(name = "sets_won_player_one", nullable = false)
+  private int setsWonPlayerOne;
 
-  @Column(name = "games_won_player_two", nullable = false)
-  private int gamesWonPlayerTwo;
+  @Column(name = "sets_won_player_two", nullable = false)
+  private int setsWonPlayerTwo;
 
-  @Column(name = "game_number", nullable = false)
-  private int gameNumber;
+  @Column(name = "set_number", nullable = false)
+  private int setNumber;
 
   @Column(name = "score_player_one", nullable = false)
   private int scorePlayerOne;
@@ -64,8 +64,8 @@ public class MatchJpaEntity {
   @Column(name = "ready_player_two", nullable = false)
   private boolean readyPlayerTwo;
 
-  @Column(name = "first_mano_of_game")
-  private UUID firstManoOfGame;
+  @Column(name = "first_mano_of_set")
+  private UUID firstManoOfSet;
 
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "current_round", columnDefinition = "jsonb")
@@ -156,14 +156,14 @@ public class MatchJpaEntity {
     this.visibility = visibility;
   }
 
-  public int getGamesToWin() {
+  public int getSetsToWin() {
 
-    return gamesToWin;
+    return setsToWin;
   }
 
-  public void setGamesToWin(int gamesToWin) {
+  public void setSetsToWin(int setsToWin) {
 
-    this.gamesToWin = gamesToWin;
+    this.setsToWin = setsToWin;
   }
 
   public boolean isForfeitsOnInactivity() {
@@ -176,34 +176,34 @@ public class MatchJpaEntity {
     this.forfeitsOnInactivity = forfeitsOnInactivity;
   }
 
-  public int getGamesWonPlayerOne() {
+  public int getSetsWonPlayerOne() {
 
-    return gamesWonPlayerOne;
+    return setsWonPlayerOne;
   }
 
-  public void setGamesWonPlayerOne(int gamesWonPlayerOne) {
+  public void setSetsWonPlayerOne(int setsWonPlayerOne) {
 
-    this.gamesWonPlayerOne = gamesWonPlayerOne;
+    this.setsWonPlayerOne = setsWonPlayerOne;
   }
 
-  public int getGamesWonPlayerTwo() {
+  public int getSetsWonPlayerTwo() {
 
-    return gamesWonPlayerTwo;
+    return setsWonPlayerTwo;
   }
 
-  public void setGamesWonPlayerTwo(int gamesWonPlayerTwo) {
+  public void setSetsWonPlayerTwo(int setsWonPlayerTwo) {
 
-    this.gamesWonPlayerTwo = gamesWonPlayerTwo;
+    this.setsWonPlayerTwo = setsWonPlayerTwo;
   }
 
-  public int getGameNumber() {
+  public int getSetNumber() {
 
-    return gameNumber;
+    return setNumber;
   }
 
-  public void setGameNumber(int gameNumber) {
+  public void setSetNumber(int setNumber) {
 
-    this.gameNumber = gameNumber;
+    this.setNumber = setNumber;
   }
 
   public int getScorePlayerOne() {
@@ -256,14 +256,14 @@ public class MatchJpaEntity {
     this.readyPlayerTwo = readyPlayerTwo;
   }
 
-  public UUID getFirstManoOfGame() {
+  public UUID getFirstManoOfSet() {
 
-    return firstManoOfGame;
+    return firstManoOfSet;
   }
 
-  public void setFirstManoOfGame(UUID firstManoOfGame) {
+  public void setFirstManoOfSet(UUID firstManoOfSet) {
 
-    this.firstManoOfGame = firstManoOfGame;
+    this.firstManoOfSet = firstManoOfSet;
   }
 
   public RoundData getCurrentRound() {

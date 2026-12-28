@@ -10,7 +10,7 @@ los cruces son al **mejor de 5**, sin revancha.
 
 **Fórmulas (en dominio, no en infra):**
 
-- Puntos por victoria: `100 × (gamesGanador − gamesPerdedor)` (`CampaignScoringPolicy`). Derrota =
+- Puntos por victoria: `100 × (setsGanador − setsPerdedor)` (`CampaignScoringPolicy`). Derrota =
   0,
   puntos nunca negativos (`CampaignPoints`).
 - Distribución de bots: `CampaignPointsCurve.pointsForPosition` =

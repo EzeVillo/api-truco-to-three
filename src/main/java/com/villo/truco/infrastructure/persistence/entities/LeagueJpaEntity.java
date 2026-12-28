@@ -30,8 +30,8 @@ public class LeagueJpaEntity {
   private UUID id;
   @Column(name = "number_of_players", nullable = false)
   private int numberOfPlayers;
-  @Column(name = "games_to_play", nullable = false)
-  private int gamesToPlay;
+  @Column(name = "sets_to_play", nullable = false)
+  private int setsToPlay;
   @Column(name = "join_code", nullable = false)
   private String joinCode;
   @Column(nullable = false)
@@ -79,14 +79,14 @@ public class LeagueJpaEntity {
     this.numberOfPlayers = numberOfPlayers;
   }
 
-  public int getGamesToPlay() {
+  public int getSetsToPlay() {
 
-    return gamesToPlay;
+    return setsToPlay;
   }
 
-  public void setGamesToPlay(int gamesToPlay) {
+  public void setSetsToPlay(int setsToPlay) {
 
-    this.gamesToPlay = gamesToPlay;
+    this.setsToPlay = setsToPlay;
   }
 
   public String getJoinCode() {

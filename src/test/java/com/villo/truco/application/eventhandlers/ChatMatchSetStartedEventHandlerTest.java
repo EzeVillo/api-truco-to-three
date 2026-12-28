@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.domain.model.chat.Chat;
 import com.villo.truco.domain.model.chat.valueobjects.ChatParentType;
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.ports.ChatEventNotifier;
 import com.villo.truco.domain.ports.ChatQueryRepository;
 import com.villo.truco.domain.ports.ChatRepository;
@@ -25,14 +25,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("ChatMatchGameStartedEventHandler")
-class ChatMatchGameStartedEventHandlerTest {
+@DisplayName("ChatMatchSetStartedEventHandler")
+class ChatMatchSetStartedEventHandlerTest {
 
   private BotRegistry botRegistry;
   private ChatRepository chatRepository;
   private ChatQueryRepository chatQueryRepository;
   private ChatEventNotifier chatEventNotifier;
-  private ChatMatchGameStartedEventHandler handler;
+  private ChatMatchSetStartedEventHandler handler;
 
   @BeforeEach
   void setUp() {
@@ -41,20 +41,20 @@ class ChatMatchGameStartedEventHandlerTest {
     this.chatRepository = mock(ChatRepository.class);
     this.chatQueryRepository = mock(ChatQueryRepository.class);
     this.chatEventNotifier = mock(ChatEventNotifier.class);
-    this.handler = new ChatMatchGameStartedEventHandler(this.botRegistry, this.chatRepository,
+    this.handler = new ChatMatchSetStartedEventHandler(this.botRegistry, this.chatRepository,
         this.chatQueryRepository, this.chatEventNotifier);
   }
 
   @Test
-  @DisplayName("eventType es GameStartedEvent")
-  void eventTypeIsGameStartedEvent() {
+  @DisplayName("eventType es SetStartedEvent")
+  void eventTypeIsSetStartedEvent() {
 
-    assertThat(this.handler.eventType()).isEqualTo(GameStartedEvent.class);
+    assertThat(this.handler.eventType()).isEqualTo(SetStartedEvent.class);
   }
 
   @Test
-  @DisplayName("crea chat en GameStartedEvent con gameNumber=1")
-  void createsOnFirstGame() {
+  @DisplayName("crea chat en SetStartedEvent con setNumber=1")
+  void createsOnFirstSet() {
 
     final var matchId = MatchId.generate();
     final var playerOne = PlayerId.generate();
@@ -64,21 +64,21 @@ class ChatMatchGameStartedEventHandlerTest {
     when(this.chatQueryRepository.findByParentTypeAndParentId(any(), any())).thenReturn(
         Optional.empty());
 
-    this.handler.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 1));
+    this.handler.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 1));
 
     verify(this.chatRepository).save(any(Chat.class));
     verify(this.chatEventNotifier).publishDomainEvents(any());
   }
 
   @Test
-  @DisplayName("no crea chat para gameNumber>1")
-  void ignoresSubsequentGames() {
+  @DisplayName("no crea chat para setNumber>1")
+  void ignoresSubsequentSets() {
 
     final var matchId = MatchId.generate();
     final var playerOne = PlayerId.generate();
     final var playerTwo = PlayerId.generate();
 
-    this.handler.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 2));
+    this.handler.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 2));
 
     verify(this.chatQueryRepository, never()).findByParentTypeAndParentId(any(), any());
     verify(this.chatRepository, never()).save(any());
@@ -95,7 +95,7 @@ class ChatMatchGameStartedEventHandlerTest {
     when(this.botRegistry.isBot(playerOne)).thenReturn(false);
     when(this.botRegistry.isBot(playerTwo)).thenReturn(true);
 
-    this.handler.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 1));
+    this.handler.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 1));
 
     verify(this.chatQueryRepository, never()).findByParentTypeAndParentId(any(), any());
     verify(this.chatRepository, never()).save(any());
@@ -115,7 +115,7 @@ class ChatMatchGameStartedEventHandlerTest {
     when(this.chatQueryRepository.findByParentTypeAndParentId(eq(ChatParentType.MATCH),
         eq(matchId.value().toString()))).thenReturn(Optional.of(existingChat));
 
-    this.handler.handle(new GameStartedEvent(matchId, playerOne, playerTwo, 1));
+    this.handler.handle(new SetStartedEvent(matchId, playerOne, playerTwo, 1));
 
     verify(this.chatRepository, never()).save(any());
     verify(this.chatEventNotifier, never()).publishDomainEvents(any());
@@ -135,11 +135,11 @@ class ChatMatchGameStartedEventHandlerTest {
     final ChatEventNotifier failingNotifier = events -> {
       throw new IllegalStateException("ws failed");
     };
-    final var transactionalHandler = new ChatMatchGameStartedEventHandler(botRegistry, repository,
+    final var transactionalHandler = new ChatMatchSetStartedEventHandler(botRegistry, repository,
         repository, failingNotifier);
 
     assertThatThrownBy(() -> TestTransactionRunner.inTransaction(() -> transactionalHandler.handle(
-        new GameStartedEvent(matchId, playerOne, playerTwo, 1)))).isInstanceOf(
+        new SetStartedEvent(matchId, playerOne, playerTwo, 1)))).isInstanceOf(
         IllegalStateException.class).hasMessage("ws failed");
 
     assertThat(repository.findByParentTypeAndParentId(ChatParentType.MATCH,

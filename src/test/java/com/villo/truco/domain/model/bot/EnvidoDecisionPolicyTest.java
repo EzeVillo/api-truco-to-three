@@ -157,7 +157,7 @@ class EnvidoDecisionPolicyTest {
   }
 
   @Test
-  void decideResponse_realEnvidoCostsTheGame_noQuiero() {
+  void decideResponse_realEnvidoCostsTheSet_noQuiero() {
 
     final var policy = new EnvidoDecisionPolicy(NEUTRAL, ALWAYS_ZERO, SCORING);
     // realEnvido a 5pts en 0-2: aceptar y perder => rival llega a 5. Rechazar solo le da 1.
@@ -167,7 +167,7 @@ class EnvidoDecisionPolicyTest {
   }
 
   @Test
-  void decideResponse_envidoFarFromGameLoss_allowsProbabilistic() {
+  void decideResponse_envidoFarFromSetLoss_allowsProbabilistic() {
 
     final var policy = new EnvidoDecisionPolicy(NEUTRAL, ALWAYS_ZERO, SCORING);
     // envido simple a 5pts en 0-0: perder no cierra la partida, cae a la rama probabilística.
@@ -291,7 +291,7 @@ class EnvidoDecisionPolicyTest {
 
     final var policy = new EnvidoDecisionPolicy(NEUTRAL, ALWAYS_ZERO, SCORING);
     // Rival cantó real envido. Bot en 1, rival en 2, a 3 puntos.
-    // Si bot escala a falta y rival rechaza, bot suma 3 (real envido) -> 1+3=4 > 3 => pierde el game.
+    // Si bot escala a falta y rival rechaza, bot suma 3 (real envido) -> 1+3=4 > 3 => pierde el set.
     final var projectedFaltaRaise = call(1, 2, 3, BotEnvidoLevel.FALTA_ENVIDO);
     final var result = policy.decideCall(List.of(projectedFaltaRaise), 30, 1, 2, POINTS_TO_WIN,
         false, false, List.of(), null);
@@ -303,7 +303,7 @@ class EnvidoDecisionPolicyTest {
 
     final var policy = new EnvidoDecisionPolicy(NEUTRAL, ALWAYS_ZERO, SCORING);
     // Rival cantó envido. Bot en 2, rival en 0, a 3 puntos.
-    // Si bot escala a falta y rival rechaza, bot suma 2 (envido) -> 2+2=4 > 3 => pierde el game.
+    // Si bot escala a falta y rival rechaza, bot suma 2 (envido) -> 2+2=4 > 3 => pierde el set.
     final var projectedFaltaRaise = call(3, 1, 2, BotEnvidoLevel.FALTA_ENVIDO);
     final var result = policy.decideCall(List.of(projectedFaltaRaise), 30, 2, 0, POINTS_TO_WIN,
         false, false, List.of(), null);

@@ -53,8 +53,8 @@ public final class GetPlayerMatchHistoryQueryHandler implements GetPlayerMatchHi
     final var isBot = this.botRegistry.isBot(entry.opponentId());
     final var opponentName = resolveOpponentName(entry, username, isBot);
     return new MatchHistoryEntryDTO(entry.matchId().value(), opponentName, isBot,
-        entry.outcome().name(), entry.endReason().name(), entry.ownGamesWon(),
-        entry.opponentGamesWon(), entry.endedAt().toEpochMilli());
+        entry.outcome().name(), entry.endReason().name(), entry.ownSetsWon(),
+        entry.opponentSetsWon(), entry.endedAt().toEpochMilli());
   }
 
   private String resolveOpponentName(final MatchHistoryEntry entry, final String username,

@@ -311,11 +311,11 @@ class CampaignProgressTest {
   }
 
   private void beatRival(final CampaignProgress progress, final CampaignBot rival,
-      final int gamesWonPlayer, final int gamesWonRival) {
+      final int setsWonPlayer, final int setsWonRival) {
 
     final var matchId = MatchId.generate();
     progress.startChallenge(rival, matchId, ladder);
-    progress.resolveChallengeWon(matchId, gamesWonPlayer, gamesWonRival, ladder);
+    progress.resolveChallengeWon(matchId, setsWonPlayer, setsWonRival, ladder);
   }
 
 }

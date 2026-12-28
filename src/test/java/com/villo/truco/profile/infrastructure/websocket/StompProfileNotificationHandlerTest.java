@@ -25,7 +25,7 @@ class StompProfileNotificationHandlerTest {
         mock(EventNotifierHealthRegistry.class));
     final var playerId = PlayerId.of("11111111-1111-1111-1111-111111111111");
     final var payload = Map.<String, Object>of("achievementCode", "WIN_RETRUCO_FROM_0_0_TO_3",
-        "unlockedAt", 1L, "matchId", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "gameNumber", 1);
+        "unlockedAt", 1L, "matchId", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "setNumber", 1);
 
     handler.handle(
         new ProfileEventNotification(List.of(playerId), "ACHIEVEMENT_UNLOCKED", 2L, payload));

@@ -9,34 +9,34 @@ final class MatchLifecyclePolicy {
 
   }
 
-  static GameStartState startNextGame(final int currentGameNumber, final PlayerId playerOne,
+  static SetStartState startNextSet(final int currentSetNumber, final PlayerId playerOne,
       final PlayerId playerTwo) {
 
     Objects.requireNonNull(playerOne, "Player one cannot be null");
     Objects.requireNonNull(playerTwo, "Player two cannot be null");
 
-    final var nextGameNumber = currentGameNumber + 1;
-    final var firstManoOfGame = nextGameNumber % 2 == 1 ? playerOne : playerTwo;
+    final var nextSetNumber = currentSetNumber + 1;
+    final var firstManoOfSet = nextSetNumber % 2 == 1 ? playerOne : playerTwo;
 
-    return new GameStartState(nextGameNumber, 0, 0, 0, firstManoOfGame);
+    return new SetStartState(nextSetNumber, 0, 0, 0, firstManoOfSet);
   }
 
-  static PlayerId resolveRoundMano(final int nextRoundNumber, final PlayerId firstManoOfGame,
+  static PlayerId resolveRoundMano(final int nextRoundNumber, final PlayerId firstManoOfSet,
       final PlayerId playerOne, final PlayerId playerTwo) {
 
-    Objects.requireNonNull(firstManoOfGame, "First mano of game cannot be null");
+    Objects.requireNonNull(firstManoOfSet, "First mano of set cannot be null");
     Objects.requireNonNull(playerOne, "Player one cannot be null");
     Objects.requireNonNull(playerTwo, "Player two cannot be null");
 
     if (nextRoundNumber % 2 == 1) {
-      return firstManoOfGame;
+      return firstManoOfSet;
     }
 
-    return firstManoOfGame.equals(playerOne) ? playerTwo : playerOne;
+    return firstManoOfSet.equals(playerOne) ? playerTwo : playerOne;
   }
 
-  record GameStartState(int gameNumber, int scorePlayerOne, int scorePlayerTwo, int roundNumber,
-                        PlayerId firstManoOfGame) {
+  record SetStartState(int setNumber, int scorePlayerOne, int scorePlayerTwo, int roundNumber,
+                        PlayerId firstManoOfSet) {
 
   }
 

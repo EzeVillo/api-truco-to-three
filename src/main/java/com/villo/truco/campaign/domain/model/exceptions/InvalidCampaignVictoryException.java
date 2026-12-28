@@ -4,10 +4,10 @@ import com.villo.truco.domain.shared.DomainException;
 
 public final class InvalidCampaignVictoryException extends DomainException {
 
-  public InvalidCampaignVictoryException(final int gamesWonWinner, final int gamesWonLoser) {
+  public InvalidCampaignVictoryException(final int setsWonWinner, final int setsWonLoser) {
 
-    super("campaign victory games cannot be negative: winner=" + gamesWonWinner + ", loser="
-        + gamesWonLoser);
+    super("campaign victory sets cannot be negative: winner=" + setsWonWinner + ", loser="
+        + setsWonLoser);
   }
 
 }

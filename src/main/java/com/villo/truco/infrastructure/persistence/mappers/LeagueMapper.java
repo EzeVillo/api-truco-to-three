@@ -9,7 +9,7 @@ import com.villo.truco.domain.model.league.valueobjects.FixtureId;
 import com.villo.truco.domain.model.league.valueobjects.FixtureStatus;
 import com.villo.truco.domain.model.league.valueobjects.LeagueId;
 import com.villo.truco.domain.model.league.valueobjects.LeagueStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.JoinCode;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
@@ -33,7 +33,7 @@ public class LeagueMapper {
 
     entity.setId(snapshot.id().value());
     entity.setNumberOfPlayers(snapshot.numberOfPlayers());
-    entity.setGamesToPlay(snapshot.gamesToPlay().value());
+    entity.setSetsToPlay(snapshot.setsToPlay().value());
     entity.setJoinCode(snapshot.joinCode().value());
     entity.setVisibility(snapshot.visibility().name());
     entity.setStatus(snapshot.status().name());
@@ -83,7 +83,7 @@ public class LeagueMapper {
 
     final var snapshot = new LeagueSnapshot(new LeagueId(entity.getId()),
         new ArrayList<>(participants), fixtures, winsByPlayer, entity.getNumberOfPlayers(),
-        GamesToPlay.of(entity.getGamesToPlay()), Visibility.valueOf(entity.getVisibility()),
+        SetsToPlay.of(entity.getSetsToPlay()), Visibility.valueOf(entity.getVisibility()),
         JoinCode.of(entity.getJoinCode()), LeagueStatus.valueOf(entity.getStatus()),
         entity.getLastActivityAt());
 

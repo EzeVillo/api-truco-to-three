@@ -38,7 +38,7 @@ class CupLobbyQueryCountTest {
     final var cup = new CupJpaEntity();
     cup.setId(UUID.randomUUID());
     cup.setNumberOfPlayers(4);
-    cup.setGamesToPlay(3);
+    cup.setSetsToPlay(3);
     cup.setJoinCode("CUP" + index);
     cup.setVisibility("PUBLIC");
     cup.setStatus("WAITING_FOR_PLAYERS");

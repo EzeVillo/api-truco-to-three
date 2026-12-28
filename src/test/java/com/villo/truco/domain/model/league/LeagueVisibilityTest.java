@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.villo.truco.domain.model.league.events.LeagueStartedEvent;
 import com.villo.truco.domain.model.league.events.PublicLeagueLobbyOpenedEvent;
 import com.villo.truco.domain.model.league.valueobjects.LeagueStatus;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +20,8 @@ class LeagueVisibilityTest {
 
     final var creator = PlayerId.generate();
 
-    final var publicLeague = League.create(creator, 3, GamesToPlay.of(3), Visibility.PUBLIC);
-    final var privateLeague = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var publicLeague = League.create(creator, 3, SetsToPlay.of(3), Visibility.PUBLIC);
+    final var privateLeague = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
 
     assertThat(publicLeague.getJoinCode()).isNotNull();
     assertThat(privateLeague.getJoinCode()).isNotNull();
@@ -38,7 +38,7 @@ class LeagueVisibilityTest {
     final var creator = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
 
     assertThat(league.join(p2)).isEmpty();
 
@@ -56,7 +56,7 @@ class LeagueVisibilityTest {
     final var creator = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(creator, 3, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var league = League.create(creator, 3, SetsToPlay.of(3), Visibility.PUBLIC);
 
     final var firstJoin = league.join(p2);
     final var activations = league.join(p3);
@@ -73,7 +73,7 @@ class LeagueVisibilityTest {
   @DisplayName("el lobby publico abierto depende solo del estado del agregado")
   void publicLobbyOpenDependsOnlyOnAggregateState() {
 
-    final var league = League.create(PlayerId.generate(), 3, GamesToPlay.of(3), Visibility.PUBLIC);
+    final var league = League.create(PlayerId.generate(), 3, SetsToPlay.of(3), Visibility.PUBLIC);
 
     assertThat(league.isPublicLobbyOpen()).isTrue();
 

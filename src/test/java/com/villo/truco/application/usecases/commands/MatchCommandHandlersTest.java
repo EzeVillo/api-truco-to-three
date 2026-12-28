@@ -21,7 +21,7 @@ import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.cards.valueobjects.Card;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.time.Instant;
@@ -127,7 +127,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 
@@ -152,7 +152,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 
@@ -178,7 +178,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 
@@ -207,7 +207,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 
@@ -238,7 +238,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 
@@ -269,7 +269,7 @@ class MatchCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var match = Match.createReady(p1, p2,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(p1);
     match.startMatch(p2);
 

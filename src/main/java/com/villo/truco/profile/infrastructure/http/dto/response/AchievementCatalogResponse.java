@@ -17,7 +17,7 @@ public record AchievementCatalogResponse(
 
   @Schema(description = "Logro existente en el catálogo")
   public record AchievementCatalogItemResponse(
-      @Schema(description = "Código del logro", example = "WIN_GAME_THREE_ZERO_VIA_ACCEPTED_RETRUCO") String achievementCode) {
+      @Schema(description = "Código del logro", example = "WIN_SET_THREE_ZERO_VIA_ACCEPTED_RETRUCO") String achievementCode) {
 
   }
 

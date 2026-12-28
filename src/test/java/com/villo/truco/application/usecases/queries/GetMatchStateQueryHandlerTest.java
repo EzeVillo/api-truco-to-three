@@ -12,7 +12,7 @@ import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.ports.SpectatorshipRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.support.TestPublicActorResolver;
@@ -41,7 +41,7 @@ class GetMatchStateQueryHandlerTest {
     this.playerOne = PlayerId.generate();
     this.playerTwo = PlayerId.generate();
     this.match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
 
     this.queryRepo = new MatchQueryRepository() {
 

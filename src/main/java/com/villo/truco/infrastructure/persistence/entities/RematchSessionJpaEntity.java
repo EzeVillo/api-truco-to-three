@@ -41,8 +41,8 @@ public class RematchSessionJpaEntity {
   @Column(name = "status", nullable = false, length = 20)
   private String status;
 
-  @Column(name = "games_to_win", nullable = false)
-  private int gamesToWin;
+  @Column(name = "sets_to_win", nullable = false)
+  private int setsToWin;
 
   @Column(name = "expires_at", nullable = false)
   private Instant expiresAt;
@@ -165,14 +165,14 @@ public class RematchSessionJpaEntity {
     this.status = status;
   }
 
-  public int getGamesToWin() {
+  public int getSetsToWin() {
 
-    return gamesToWin;
+    return setsToWin;
   }
 
-  public void setGamesToWin(final int gamesToWin) {
+  public void setSetsToWin(final int setsToWin) {
 
-    this.gamesToWin = gamesToWin;
+    this.setsToWin = setsToWin;
   }
 
   public Instant getExpiresAt() {

@@ -37,7 +37,7 @@ public final class PlayerProfile extends AggregateBase<PlayerId> {
   }
 
   public boolean unlock(final AchievementCode achievementCode, final Instant unlockedAt,
-      final MatchId matchId, final int gameNumber) {
+      final MatchId matchId, final int setNumber) {
 
     Objects.requireNonNull(achievementCode, "achievementCode cannot be null");
     Objects.requireNonNull(unlockedAt, "unlockedAt cannot be null");
@@ -48,10 +48,10 @@ public final class PlayerProfile extends AggregateBase<PlayerId> {
     }
 
     final var unlockedAchievement = new UnlockedAchievement(achievementCode, unlockedAt, matchId,
-        gameNumber);
+        setNumber);
     this.unlockedAchievements.add(unlockedAchievement);
     this.addDomainEvent(
-        new AchievementUnlocked(this.id, achievementCode, unlockedAt, matchId, gameNumber));
+        new AchievementUnlocked(this.id, achievementCode, unlockedAt, matchId, setNumber));
     return true;
   }
 

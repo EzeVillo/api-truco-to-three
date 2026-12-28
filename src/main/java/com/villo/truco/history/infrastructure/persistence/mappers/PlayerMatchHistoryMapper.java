@@ -38,7 +38,7 @@ public class PlayerMatchHistoryMapper {
     final var entryData = entries.stream().map(
             entry -> new PlayerMatchHistoryStateData.EntryData(entry.matchId().value(),
                 entry.opponentId().value(), entry.outcome().name(), entry.endReason().name(),
-                entry.ownGamesWon(), entry.opponentGamesWon(), entry.endedAt().toEpochMilli()))
+                entry.ownSetsWon(), entry.opponentSetsWon(), entry.endedAt().toEpochMilli()))
         .toList();
     return new PlayerMatchHistoryStateData(entryData);
   }
@@ -47,7 +47,7 @@ public class PlayerMatchHistoryMapper {
 
     return new MatchHistoryEntry(new MatchId(data.matchId()), new PlayerId(data.opponentId()),
         MatchOutcome.valueOf(data.outcome()), MatchEndReason.valueOf(data.endReason()),
-        data.ownGamesWon(), data.opponentGamesWon(),
+        data.ownSetsWon(), data.opponentSetsWon(),
         Instant.ofEpochMilli(data.endedAtEpochMilli()));
   }
 

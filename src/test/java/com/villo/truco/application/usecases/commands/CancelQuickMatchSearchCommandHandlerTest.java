@@ -14,7 +14,7 @@ import com.villo.truco.application.commands.CancelQuickMatchSearchCommand;
 import com.villo.truco.application.eventhandlers.PresenceNotifier;
 import com.villo.truco.domain.model.quickmatch.QuickMatchTicket;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.social.application.services.FriendAvailabilityChangeNotifier;
 import java.time.Instant;
@@ -48,7 +48,7 @@ class CancelQuickMatchSearchCommandHandlerTest {
   void playerInQueue() {
 
     final var player = PlayerId.generate();
-    final var ticket = new QuickMatchTicket(player, GamesToPlay.of(3), Instant.now(), null);
+    final var ticket = new QuickMatchTicket(player, SetsToPlay.of(3), Instant.now(), null);
     when(queuePort.tryDequeue(player)).thenReturn(Optional.of(ticket));
 
     handler.handle(new CancelQuickMatchSearchCommand(player.value().toString()));
@@ -77,7 +77,7 @@ class CancelQuickMatchSearchCommandHandlerTest {
   void sessionInQueue() {
 
     final var player = PlayerId.generate();
-    final var ticket = new QuickMatchTicket(player, GamesToPlay.of(3), Instant.now(), "ws-1");
+    final var ticket = new QuickMatchTicket(player, SetsToPlay.of(3), Instant.now(), "ws-1");
     when(queuePort.tryDequeueBySessionId("ws-1")).thenReturn(Optional.of(ticket));
 
     handler.handle(new CancelQuickMatchSearchCommand(player, "ws-1"));
@@ -93,7 +93,7 @@ class CancelQuickMatchSearchCommandHandlerTest {
   void differentSessionDoesNotCancelAssociatedTicket() {
 
     final var player = PlayerId.generate();
-    final var ticket = new QuickMatchTicket(player, GamesToPlay.of(3), Instant.now(), "ws-1");
+    final var ticket = new QuickMatchTicket(player, SetsToPlay.of(3), Instant.now(), "ws-1");
     when(queuePort.tryDequeueBySessionId("ws-2")).thenReturn(Optional.empty());
     when(queuePort.findByPlayer(player)).thenReturn(Optional.of(ticket));
 
@@ -109,7 +109,7 @@ class CancelQuickMatchSearchCommandHandlerTest {
   void legacyTicketWithoutSessionFallsBackToPlayer() {
 
     final var player = PlayerId.generate();
-    final var ticket = new QuickMatchTicket(player, GamesToPlay.of(3), Instant.now(), null);
+    final var ticket = new QuickMatchTicket(player, SetsToPlay.of(3), Instant.now(), null);
     when(queuePort.tryDequeueBySessionId("ws-1")).thenReturn(Optional.empty());
     when(queuePort.findByPlayer(player)).thenReturn(Optional.of(ticket));
     when(queuePort.tryDequeue(player)).thenReturn(Optional.of(ticket));

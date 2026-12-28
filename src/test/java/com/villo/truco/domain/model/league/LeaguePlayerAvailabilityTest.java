@@ -2,7 +2,7 @@ package com.villo.truco.domain.model.league;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import org.junit.jupiter.api.DisplayName;
@@ -13,7 +13,7 @@ class LeaguePlayerAvailabilityTest {
 
   private static League createStartedLeague(final PlayerId... players) {
 
-    final var league = League.create(players[0], players.length, GamesToPlay.of(3),
+    final var league = League.create(players[0], players.length, SetsToPlay.of(3),
         Visibility.PRIVATE);
     for (int i = 1; i < players.length; i++) {
       league.join(players[i]);

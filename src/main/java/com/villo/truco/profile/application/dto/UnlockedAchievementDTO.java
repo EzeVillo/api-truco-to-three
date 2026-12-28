@@ -5,6 +5,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record UnlockedAchievementDTO(AchievementCode achievementCode, Instant unlockedAt,
-                                     UUID matchId, int gameNumber) {
+                                     UUID matchId, int setNumber) {
 
 }

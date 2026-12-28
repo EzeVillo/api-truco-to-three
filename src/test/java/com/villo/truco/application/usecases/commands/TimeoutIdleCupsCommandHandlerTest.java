@@ -11,7 +11,7 @@ import com.villo.truco.domain.ports.CupRepository;
 import com.villo.truco.domain.ports.CupTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -30,7 +30,7 @@ class TimeoutIdleCupsCommandHandlerTest {
 
   private Cup waitingForPlayersCup() {
 
-    return Cup.create(PlayerId.generate(), 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    return Cup.create(PlayerId.generate(), 4, SetsToPlay.of(3), Visibility.PRIVATE);
   }
 
   private Cup waitingForStartCup() {
@@ -39,7 +39,7 @@ class TimeoutIdleCupsCommandHandlerTest {
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
     final var p4 = PlayerId.generate();
-    final var cup = Cup.create(p1, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(p1, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(p2);
     cup.join(p3);
     cup.join(p4);

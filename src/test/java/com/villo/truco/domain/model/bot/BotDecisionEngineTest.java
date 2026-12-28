@@ -8,7 +8,7 @@ import com.villo.truco.domain.model.bot.valueobjects.BotEnvidoCall;
 import com.villo.truco.domain.model.bot.valueobjects.BotEnvidoLevel;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.EnvidoContext;
-import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.GameContext;
+import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.PlayContext;
 import com.villo.truco.domain.model.bot.valueobjects.BotMatchView.TrucoContext;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
 import com.villo.truco.domain.model.bot.valueobjects.BotTrucoCall;
@@ -58,21 +58,21 @@ class BotDecisionEngineTest {
 
   private static BotMatchView playOnly(final List<BotCard> cards) {
 
-    final var game = new GameContext(cards, 0, 0, null, 0, 0, false, true, false, false,
+    final var play = new PlayContext(cards, 0, 0, null, 0, 0, false, true, false, false,
         POINTS_TO_WIN, cards.size());
     final var truco = new TrucoContext(null, List.of(), null);
     final var envido = new EnvidoContext(List.of(), List.of(), List.of(), null);
-    return new BotMatchView(game, truco, envido);
+    return new BotMatchView(play, truco, envido);
   }
 
   private static BotMatchView withFoldOption(final List<BotCard> cards, final int myScore,
-      final int rivalScore, final boolean foldWouldGiveGameToBot) {
+      final int rivalScore, final boolean foldWouldGiveSetToBot) {
 
-    final var game = new GameContext(cards, myScore, rivalScore, null, 0, 0, false, true, true,
-        foldWouldGiveGameToBot, POINTS_TO_WIN, cards.size());
+    final var play = new PlayContext(cards, myScore, rivalScore, null, 0, 0, false, true, true,
+        foldWouldGiveSetToBot, POINTS_TO_WIN, cards.size());
     final var truco = new TrucoContext(null, List.of(), null);
     final var envido = new EnvidoContext(List.of(), List.of(), List.of(), null);
-    return new BotMatchView(game, truco, envido);
+    return new BotMatchView(play, truco, envido);
   }
 
   private static BotMatchView withTrucoResponse(final List<BotCard> cards, final int myScore,
@@ -90,22 +90,22 @@ class BotDecisionEngineTest {
       final List<BotEnvidoCall> availableEnvidoCalls, final int handsPlayed,
       final int pointsToWin) {
 
-    final var game = new GameContext(cards, myScore, rivalScore, null, 0, handsPlayed, false, false,
+    final var play = new PlayContext(cards, myScore, rivalScore, null, 0, handsPlayed, false, false,
         false, false, pointsToWin, cards.size());
     final var truco = new TrucoContext(availableTrucoCall, availableResponses, currentOffer);
     final var envido = new EnvidoContext(availableEnvidoCalls, List.of(), List.of(), null);
-    return new BotMatchView(game, truco, envido);
+    return new BotMatchView(play, truco, envido);
   }
 
   private static BotMatchView guaranteedWinningScenario(final BotCard myLoneCard,
       final BotCard rivalCard, final int myScore, final int rivalScore, final int rivalCardsInHand,
       final BotTrucoCall availableCall) {
 
-    final var game = new GameContext(List.of(myLoneCard), myScore, rivalScore, rivalCard, 0, 2,
+    final var play = new PlayContext(List.of(myLoneCard), myScore, rivalScore, rivalCard, 0, 2,
         false, true, true, false, POINTS_TO_WIN, rivalCardsInHand);
     final var truco = new TrucoContext(availableCall, List.of(), null);
     final var envido = new EnvidoContext(List.of(), List.of(), List.of(), null);
-    return new BotMatchView(game, truco, envido);
+    return new BotMatchView(play, truco, envido);
   }
 
   @Test
@@ -195,7 +195,7 @@ class BotDecisionEngineTest {
   }
 
   @Test
-  void decide_foldsWhenThatMakesBotWinTheGame() {
+  void decide_foldsWhenThatMakesBotWinTheSet() {
 
     final var engine = new BotDecisionEngine(PASSIVE, ALWAYS_ONE, SCORING);
     final var view = withFoldOption(List.of(ANCHO_ESPADA), 1, 2, true);
@@ -235,13 +235,13 @@ class BotDecisionEngineTest {
   void decide_raisesToRetruco_whenRespondingAndWinIsGuaranteed() {
 
     final var engine = new BotDecisionEngine(PASSIVE, ALWAYS_ONE, SCORING);
-    final var game = new GameContext(List.of(CUATRO_COPA), 1, 1, ANCHO_ESPADA, 0, 2, false, false,
+    final var play = new PlayContext(List.of(CUATRO_COPA), 1, 1, ANCHO_ESPADA, 0, 2, false, false,
         false, false, POINTS_TO_WIN, 0);
     final var truco = new TrucoContext(RETRUCO_CALL,
         List.of(BotTrucoResponse.QUIERO, BotTrucoResponse.NO_QUIERO,
             BotTrucoResponse.QUIERO_Y_ME_VOY_AL_MAZO), TRUCO_CALL);
     final var envido = new EnvidoContext(List.of(), List.of(), List.of(), null);
-    final var view = new BotMatchView(game, truco, envido);
+    final var view = new BotMatchView(play, truco, envido);
     final var action = engine.decide(view);
     assertThat(action).isInstanceOf(BotAction.CallTruco.class);
     assertThat(((BotAction.CallTruco) action).call()).isEqualTo(RETRUCO_CALL);
@@ -257,7 +257,7 @@ class BotDecisionEngineTest {
   }
 
   @Test
-  void decide_usesDynamicPointsToWinFromGameContext() {
+  void decide_usesDynamicPointsToWinFromPlayContext() {
 
     final var engine = new BotDecisionEngine(AGGRESSIVE, ALWAYS_ZERO, SCORING);
     final var view = withTrucoResponse(List.of(ANCHO_ESPADA), 0, 2, TRUCO_CALL,

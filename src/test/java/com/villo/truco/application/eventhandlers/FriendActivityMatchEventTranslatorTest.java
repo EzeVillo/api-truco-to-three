@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.villo.truco.domain.model.match.events.GameStartedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchFinishedEvent;
 import com.villo.truco.domain.model.match.valueobjects.PlayerSeat;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 class FriendActivityMatchEventTranslatorTest {
 
   @Test
-  @DisplayName("ante primer GAME_STARTED publica actividad espectable para amigos")
-  void publishesSpectatableActivityOnFirstGameStarted() {
+  @DisplayName("ante primer SET_STARTED publica actividad espectable para amigos")
+  void publishesSpectatableActivityOnFirstSetStarted() {
 
     final var resolver = mock(FriendActivityResolver.class);
     final var publisher = new FriendActivityEventHandler();
@@ -35,7 +35,7 @@ class FriendActivityMatchEventTranslatorTest {
     when(resolver.resolveMatchActivityChangesByRecipient(matchId, player, rival, player,
         true)).thenReturn(Map.of(friend, new FriendActivityDTO("martina", ref)));
 
-    translator.handle(new GameStartedEvent(matchId, player, rival, 1));
+    translator.handle(new SetStartedEvent(matchId, player, rival, 1));
 
     assertThat(publisher.events()).hasSize(1);
     assertThat(publisher.events()).filteredOn(FriendActivityNotification.class::isInstance)

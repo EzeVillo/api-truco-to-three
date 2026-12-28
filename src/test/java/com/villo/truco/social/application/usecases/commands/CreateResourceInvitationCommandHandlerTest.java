@@ -25,7 +25,7 @@ import com.villo.truco.domain.ports.LeagueQueryRepository;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
 import com.villo.truco.domain.ports.RematchSessionRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import com.villo.truco.social.application.commands.CreateResourceInvitationCommand;
@@ -230,7 +230,7 @@ class CreateResourceInvitationCommandHandlerTest {
     final var recipient = PlayerId.generate();
     final var thirdPlayer = PlayerId.generate();
     final var match = Match.create(sender, new MatchRules(2, true), Visibility.PRIVATE);
-    final var league = League.create(recipient, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(recipient, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(sender);
     league.join(thirdPlayer);
     league.start(recipient);
@@ -262,7 +262,7 @@ class CreateResourceInvitationCommandHandlerTest {
     final var sender = PlayerId.generate();
     final var recipient = PlayerId.generate();
     final var match = Match.create(sender, new MatchRules(2, true), Visibility.PRIVATE);
-    final var waitingLeague = League.create(recipient, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var waitingLeague = League.create(recipient, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     final var userRepo = mock(UserQueryRepository.class);
     when(userRepo.findUsernamesByIds(anySet())).thenReturn(
         Map.of(sender, "juancho", recipient, "martina"));
@@ -293,7 +293,7 @@ class CreateResourceInvitationCommandHandlerTest {
     final var thirdPlayer = PlayerId.generate();
     final var fourthPlayer = PlayerId.generate();
     final var match = Match.create(sender, new MatchRules(2, true), Visibility.PRIVATE);
-    final var cup = Cup.create(recipient, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var cup = Cup.create(recipient, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     cup.join(sender);
     cup.join(thirdPlayer);
     cup.join(fourthPlayer);
@@ -326,7 +326,7 @@ class CreateResourceInvitationCommandHandlerTest {
     final var sender = PlayerId.generate();
     final var recipient = PlayerId.generate();
     final var match = Match.create(sender, new MatchRules(2, true), Visibility.PRIVATE);
-    final var waitingCup = Cup.create(recipient, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var waitingCup = Cup.create(recipient, 4, SetsToPlay.of(3), Visibility.PRIVATE);
     final var userRepo = mock(UserQueryRepository.class);
     when(userRepo.findUsernamesByIds(anySet())).thenReturn(
         Map.of(sender, "juancho", recipient, "martina"));

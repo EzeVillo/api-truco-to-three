@@ -18,7 +18,7 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
   private final PlayerId playerOne;
   private final PlayerId playerTwo;
   private final List<EnvidoCall> envidoCallsInRound = new ArrayList<>();
-  private int currentGameNumber;
+  private int currentSetNumber;
   private PlayerSeat manoSeat;
   private int previousScorePlayerOne;
   private int previousScorePlayerTwo;
@@ -62,7 +62,7 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
 
     final var tracker = new MatchAchievementTracker(snapshot.matchId(), snapshot.playerOne(),
         snapshot.playerTwo());
-    tracker.currentGameNumber = snapshot.currentGameNumber();
+    tracker.currentSetNumber = snapshot.currentSetNumber();
     tracker.manoSeat = snapshot.manoSeat();
     tracker.previousScorePlayerOne = snapshot.previousScorePlayerOne();
     tracker.previousScorePlayerTwo = snapshot.previousScorePlayerTwo();
@@ -90,19 +90,19 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
     return tracker;
   }
 
-  public void onGameStarted(final int gameNumber) {
+  public void onSetStarted(final int setNumber) {
 
-    if (gameNumber <= 0) {
-      throw new IllegalArgumentException("gameNumber must be positive");
+    if (setNumber <= 0) {
+      throw new IllegalArgumentException("setNumber must be positive");
     }
-    this.currentGameNumber = gameNumber;
+    this.currentSetNumber = setNumber;
     this.manoSeat = null;
     this.previousScorePlayerOne = 0;
     this.previousScorePlayerTwo = 0;
     this.scorePlayerOne = 0;
     this.scorePlayerTwo = 0;
     this.resetRoundState();
-    this.lastUpdateType = UpdateType.GAME_STARTED;
+    this.lastUpdateType = UpdateType.SET_STARTED;
   }
 
   public void onRoundStarted(final PlayerSeat manoSeat) {
@@ -216,7 +216,7 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
   public MatchAchievementTrackerSnapshot snapshot() {
 
     return new MatchAchievementTrackerSnapshot(this.id, this.playerOne, this.playerTwo,
-        this.currentGameNumber, this.manoSeat, this.previousScorePlayerOne,
+        this.currentSetNumber, this.manoSeat, this.previousScorePlayerOne,
         this.previousScorePlayerTwo, this.scorePlayerOne, this.scorePlayerTwo,
         this.playedHandsInRound, this.cardsPlayedInRound, this.roundHadCalls,
         List.copyOf(this.envidoCallsInRound), this.lastEnvidoResponse, this.lastEnvidoWinnerSeat,
@@ -258,9 +258,9 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
     return this.playerTwo;
   }
 
-  public int getCurrentGameNumber() {
+  public int getCurrentSetNumber() {
 
-    return this.currentGameNumber;
+    return this.currentSetNumber;
   }
 
   public PlayerSeat getManoSeat() {
@@ -380,7 +380,7 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
   }
 
   public enum UpdateType {
-    GAME_STARTED, ROUND_STARTED, ENVIDO_CALLED, ENVIDO_RESOLVED, TRUCO_CALLED, TRUCO_RESPONDED, HAND_RESOLVED, FOLDED, SCORE_CHANGED, OTHER
+    SET_STARTED, ROUND_STARTED, ENVIDO_CALLED, ENVIDO_RESOLVED, TRUCO_CALLED, TRUCO_RESPONDED, HAND_RESOLVED, FOLDED, SCORE_CHANGED, OTHER
   }
 
 }

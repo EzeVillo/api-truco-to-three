@@ -24,7 +24,7 @@ import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.domain.ports.MatchTimeoutEntry;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -271,7 +271,7 @@ class LeagueCommandHandlersTest {
     final var creator = PlayerId.generate();
 
     final var result = handler.handle(
-        new CreateLeagueCommand(creator, 3, GamesToPlay.of(3), Visibility.PUBLIC));
+        new CreateLeagueCommand(creator, 3, SetsToPlay.of(3), Visibility.PUBLIC));
 
     assertThat(saved.get()).isNotNull();
     assertThat(result.leagueId()).isEqualTo(saved.get().getId().value().toString());
@@ -289,7 +289,7 @@ class LeagueCommandHandlersTest {
 
     final var creator = PlayerId.generate();
     final var leaver = PlayerId.generate();
-    final var league = League.create(creator, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(creator, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(leaver);
 
     final LeagueQueryRepository queryRepository = new LeagueQueryRepository() {
@@ -365,7 +365,7 @@ class LeagueCommandHandlersTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var p3 = PlayerId.generate();
-    final var league = League.create(p1, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(p1, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(p2);
     league.join(p3);
 

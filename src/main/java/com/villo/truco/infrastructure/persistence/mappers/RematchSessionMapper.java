@@ -24,7 +24,7 @@ public class RematchSessionMapper {
     entity.setPlayerOneIsBot(session.isPlayerOneIsBot());
     entity.setPlayerTwoIsBot(session.isPlayerTwoIsBot());
     entity.setStatus(session.getStatus().name());
-    entity.setGamesToWin(session.getGamesToWin());
+    entity.setSetsToWin(session.getSetsToWin());
     entity.setExpiresAt(session.getExpiresAt());
     entity.setResultMatchId(
         session.getResultMatchId() != null ? session.getResultMatchId().value() : null);
@@ -40,7 +40,7 @@ public class RematchSessionMapper {
     final var session = RematchSession.reconstruct(new RematchSessionId(entity.getId()),
         new MatchId(entity.getOriginMatchId()), new PlayerId(entity.getPlayerOneId()),
         new PlayerId(entity.getPlayerTwoId()), entity.isPlayerOneIsBot(), entity.isPlayerTwoIsBot(),
-        entity.getGamesToWin(), entity.getExpiresAt(),
+        entity.getSetsToWin(), entity.getExpiresAt(),
         RematchPlayerChoice.valueOf(entity.getPlayerOneChoice()),
         RematchPlayerChoice.valueOf(entity.getPlayerTwoChoice()),
         RematchSessionStatus.valueOf(entity.getStatus()), resultMatchId);

@@ -15,7 +15,7 @@ import com.villo.truco.domain.ports.FriendshipSpectateEligibilityResolver;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.infrastructure.persistence.inmemory.InMemorySpectatorshipRepository;
@@ -41,7 +41,7 @@ class SpectatorCleanupOnFriendshipRemovedEventHandlerTest {
     final var playerTwo = PlayerId.generate();
     final var spectator = PlayerId.generate();
     final var match = Match.createReady(playerOne, playerTwo,
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
     match.startMatch(playerOne);
     match.startMatch(playerTwo);
 

@@ -56,8 +56,8 @@ class TimeoutExactnessMatchIT {
 
     jdbcTemplate.update(
         "INSERT INTO matches (id, player_one, player_two, join_code, visibility, status, "
-            + "games_to_win, forfeits_on_inactivity, games_won_player_one, games_won_player_two, "
-            + "game_number, score_player_one, score_player_two, round_number, "
+            + "sets_to_win, forfeits_on_inactivity, sets_won_player_one, sets_won_player_two, "
+            + "set_number, score_player_one, score_player_two, round_number, "
             + "ready_player_one, ready_player_two, last_activity_at, version, state_version) "
             + "VALUES (?, ?, null, ?, 'PRIVATE', 'WAITING_FOR_PLAYERS', 3, true, 0, 0, 0, 0, 0, 0, "
             + "false, false, ?, 0, 0)", matchId, playerId,

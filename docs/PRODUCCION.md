@@ -54,9 +54,11 @@ pnpm exec wrangler secret put GATEWAY_SECRET
 ```
 
 La CI verifica el Worker con orígenes efímeros locales, sin secretos productivos.
-`native-realtime.yml` comprueba la imagen publicada contra PostgreSQL aislado: autentica
+`native-realtime.yml` comprueba una imagen contra PostgreSQL aislado: autentica
 un invitado de prueba, completa STOMP y recibe un evento privado, con y sin el Worker.
-Sus despliegues usan Wrangler con la cuenta Cloudflare del operador;
+`release.yml` la ejecuta con la imagen nueva y sólo despliega si pasa. Si cambia sólo el
+Worker, ejecutarla a mano contra `latest` antes de publicarlo.
+Los despliegues del Worker usan Wrangler con la cuenta Cloudflare del operador;
 no copiar su token OAuth amplio a GitHub Actions. Publicar primero
 el Worker y su secreto, después el frontend y por último Render con la protección activa.
 Para revertir un despliegue, restaurar la versión anterior del Worker o el digest

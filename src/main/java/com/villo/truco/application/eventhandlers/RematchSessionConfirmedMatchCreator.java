@@ -63,7 +63,7 @@ public final class RematchSessionConfirmedMatchCreator implements
     final var forfeitsOnInactivity =
         !this.botRegistry.isBot(confirmed.getNewPlayerOneId()) && !this.botRegistry.isBot(
             confirmed.getNewPlayerTwoId());
-    final var rules = new MatchRules(confirmed.getGamesToWin(), forfeitsOnInactivity);
+    final var rules = new MatchRules(confirmed.getSetsToWin(), forfeitsOnInactivity);
     final var match = Match.createReady(confirmed.getNewMatchId(), confirmed.getNewPlayerOneId(),
         confirmed.getNewPlayerTwoId(), rules);
 

@@ -12,7 +12,7 @@ import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -34,7 +34,7 @@ class PublicMatchLobbyEventTranslatorTest {
   void publicCreationPublishesGlobalUpsert() {
 
     final var creator = PlayerId.generate();
-    final var match = Match.create(creator, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+    final var match = Match.create(creator, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
         Visibility.PUBLIC);
     final var queryRepository = repositoryReturning(match);
     final var published = new ArrayList<ApplicationEvent>();
@@ -56,7 +56,7 @@ class PublicMatchLobbyEventTranslatorTest {
 
     final var creator = PlayerId.generate();
     final var joiner = PlayerId.generate();
-    final var match = Match.create(creator, MatchRules.fromGamesToPlay(GamesToPlay.of(3), true),
+    final var match = Match.create(creator, MatchRules.fromSetsToPlay(SetsToPlay.of(3), true),
         Visibility.PUBLIC);
     match.join(joiner);
 

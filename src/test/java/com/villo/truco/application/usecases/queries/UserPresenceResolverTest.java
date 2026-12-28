@@ -17,7 +17,7 @@ import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.ports.QuickMatchQueuePort;
 import com.villo.truco.domain.ports.RematchSessionRepository;
 import com.villo.truco.domain.ports.SpectatorshipRepository;
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
@@ -43,17 +43,17 @@ class UserPresenceResolverTest {
   private static Match unfinishedMatch(final PlayerId player) {
 
     return Match.createReady(player, PlayerId.generate(),
-        MatchRules.fromGamesToPlay(GamesToPlay.of(3), true));
+        MatchRules.fromSetsToPlay(SetsToPlay.of(3), true));
   }
 
   private static League waitingLeague(final PlayerId player) {
 
-    return League.create(player, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    return League.create(player, 3, SetsToPlay.of(3), Visibility.PRIVATE);
   }
 
   private static League inProgressLeague(final PlayerId player) {
 
-    final var league = League.create(player, 3, GamesToPlay.of(3), Visibility.PRIVATE);
+    final var league = League.create(player, 3, SetsToPlay.of(3), Visibility.PRIVATE);
     league.join(PlayerId.generate());
     league.join(PlayerId.generate());
     league.start(player);
@@ -62,7 +62,7 @@ class UserPresenceResolverTest {
 
   private static Cup waitingCup(final PlayerId player) {
 
-    return Cup.create(player, 4, GamesToPlay.of(3), Visibility.PRIVATE);
+    return Cup.create(player, 4, SetsToPlay.of(3), Visibility.PRIVATE);
   }
 
   @BeforeEach
@@ -190,7 +190,7 @@ class UserPresenceResolverTest {
 
     final var player = PlayerId.generate();
     final var enqueuedAt = Instant.parse("2026-05-20T10:00:00Z");
-    final var ticket = new QuickMatchTicket(player, GamesToPlay.of(3), enqueuedAt, "ws-1");
+    final var ticket = new QuickMatchTicket(player, SetsToPlay.of(3), enqueuedAt, "ws-1");
     when(quickMatchQueuePort.findByPlayer(player)).thenReturn(Optional.of(ticket));
 
     final var presence = resolver.resolve(player);

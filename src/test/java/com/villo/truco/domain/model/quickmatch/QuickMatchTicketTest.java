@@ -3,7 +3,7 @@ package com.villo.truco.domain.model.quickmatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.villo.truco.domain.shared.valueobjects.GamesToPlay;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
@@ -17,13 +17,13 @@ class QuickMatchTicketTest {
   void nullPlayerIdThrows() {
 
     assertThatThrownBy(
-        () -> new QuickMatchTicket(null, GamesToPlay.of(3), Instant.now(), null)).isInstanceOf(
+        () -> new QuickMatchTicket(null, SetsToPlay.of(3), Instant.now(), null)).isInstanceOf(
         NullPointerException.class);
   }
 
   @Test
-  @DisplayName("null gamesToPlay → NullPointerException")
-  void nullGamesToPlayThrows() {
+  @DisplayName("null setsToPlay → NullPointerException")
+  void nullSetsToPlayThrows() {
 
     assertThatThrownBy(
         () -> new QuickMatchTicket(PlayerId.generate(), null, Instant.now(), null)).isInstanceOf(
@@ -35,14 +35,14 @@ class QuickMatchTicketTest {
   void validConstructionSucceeds() {
 
     final var playerId = PlayerId.generate();
-    final var gamesToPlay = GamesToPlay.of(3);
+    final var setsToPlay = SetsToPlay.of(3);
     final var enqueuedAt = Instant.now();
     final var sessionId = "session-123";
 
-    final var ticket = new QuickMatchTicket(playerId, gamesToPlay, enqueuedAt, sessionId);
+    final var ticket = new QuickMatchTicket(playerId, setsToPlay, enqueuedAt, sessionId);
 
     assertThat(ticket.playerId()).isEqualTo(playerId);
-    assertThat(ticket.gamesToPlay()).isEqualTo(gamesToPlay);
+    assertThat(ticket.setsToPlay()).isEqualTo(setsToPlay);
     assertThat(ticket.enqueuedAt()).isEqualTo(enqueuedAt);
     assertThat(ticket.webSocketSessionId()).isEqualTo(sessionId);
   }
@@ -51,7 +51,7 @@ class QuickMatchTicketTest {
   @DisplayName("null webSocketSessionId is allowed")
   void nullSessionIdIsAllowed() {
 
-    final var ticket = new QuickMatchTicket(PlayerId.generate(), GamesToPlay.of(3), Instant.now(),
+    final var ticket = new QuickMatchTicket(PlayerId.generate(), SetsToPlay.of(3), Instant.now(),
         null);
 
     assertThat(ticket.webSocketSessionId()).isNull();

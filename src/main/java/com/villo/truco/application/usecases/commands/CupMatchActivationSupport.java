@@ -16,7 +16,7 @@ final class CupMatchActivationSupport {
   static void createAndLinkMatches(final Cup cup, final MatchRepository matchRepository,
       final List<BoutPairing> pairings) {
 
-    final var matchRules = MatchRules.fromGamesToPlay(cup.getGamesToPlay(), true);
+    final var matchRules = MatchRules.fromSetsToPlay(cup.getSetsToPlay(), true);
 
     for (final var pairing : pairings) {
       final var match = Match.createReady(pairing.playerOne(), pairing.playerTwo(), matchRules);
