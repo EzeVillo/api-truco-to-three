@@ -97,8 +97,10 @@ final class SubgameSolver {
         final var line = new StringBuilder(Long.toHexString(key)).append('\t').append(visits)
             .append('\t');
         for (int i = 0; i < average.length; i++) {
-          line.append(i > 0 ? " " : "")
-              .append(String.format(java.util.Locale.ROOT, "%.4f", average[i]));
+          // A mano: String.format es demasiado lento para decenas de millones de líneas.
+          final int rounded = (int) Math.round(average[i] * 10_000);
+          line.append(i > 0 ? " " : "").append(rounded / 10_000).append('.')
+              .append(String.valueOf(10_000 + rounded % 10_000), 1, 5);
         }
         out.println(line);
         exported[0]++;
@@ -338,8 +340,17 @@ final class SubgameSolver {
     final long base = this.rng.nextLong();
     return java.util.stream.IntStream.range(0, deals).parallel()
         .mapToDouble(d -> this.playLegalResponse(brRole, rollouts,
-            new SplittableRandom(base + d * 0x9E3779B97F4A7C15L)))
+            independentRandom(base + d)))
         .average().orElse(Double.NaN);
+  }
+
+  /**
+   * SplittableRandom avanza sumando una constante: dos semillas separadas por ella dan la misma
+   * secuencia corrida un lugar. Mezclar la semilla evita que repartos vecinos compartan sorteos.
+   */
+  private static SplittableRandom independentRandom(final long seed) {
+
+    return new SplittableRandom(new SplittableRandom(seed).nextLong());
   }
 
   private double playLegalResponse(final int brRole, final int rollouts,
