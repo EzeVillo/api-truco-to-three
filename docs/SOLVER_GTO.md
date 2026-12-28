@@ -226,8 +226,12 @@ en total. `V(a,b)` = P(gana el game) del mano con marcador (mano=a, pie=b); ε̂
 **2-0 todavía no convergió**, y de su valor dependen 0-1 y 0-0: esos dos hay que rehacerlos cuando
 2-0 mejore. ε̂ es una cota inferior y supone correctos los valores de los marcadores siguientes.
 
-- **Ir 2-0 arriba depende de quién es mano.** El que tiene 2 gana ~31 % si es mano y ~67 % si es
-  pie. Corrige la lectura de julio de que ir ganando perjudica siempre.
+- **Ir 2-0 arriba, siendo mano, es malo, pero sin número confiable.** El 31 % sale del marcador que
+  no convergió: contra la estrategia «envido y después truco» el mano llegó a ~46 %.
+- **Ir 2-0 arriba, siendo pie, no es malo.** Tiene un piso del 49,7 % que no depende del rival:
+  rechazar todo envido; a un truco, QYMVAM con el rival en 0 o no querer con el rival en 1 (las dos
+  llevan a 2-2 siendo mano, 75 %); y si el rival juega callado, irse al mazo (2-1 siendo mano,
+  49,7 %). Jugando la mano en vez de irse, ~58 % contra el mejor rival hallado; el solver da ~67 %.
 - **En 1-1 conviene ser pie** (~62 %); en 2-2, mano (75 %).
 - **Irse al mazo a veces es correcto.** En 0-0, si el mano abre jugando callado, el pie se va ~40 %
   de las veces cuando puede matar la carta y ~58 % cuando no: regala 1 punto pero pasa a ser mano
@@ -253,7 +257,7 @@ puede matar la primera carta del mano canta truco ~45% — consistente con la he
 
 Hallazgos estructurales (aproximados; mejorar con más iteraciones):
 
-- **Ir ganando envenena** (*corregido arriba: depende de quién es mano*): V(1,0) y V(2,0) < 0.5. Quien está en 2 no puede aceptar ningún canto
+- **Ir ganando envenena** (*matizado arriba: vale para el mano, no para el pie*): V(1,0) y V(2,0) < 0.5. Quien está en 2 no puede aceptar ningún canto
   que gane (se pasaría de 3), así que el rival lo "quema" cantando barato cada round (+1 por
   no-quiero) y el marcador converge forzado hacia 2-2. La ventaja material se convierte en
   desventaja estratégica.
