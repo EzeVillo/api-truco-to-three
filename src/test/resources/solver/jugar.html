@@ -49,6 +49,8 @@
   .pasado .palito { stroke: #6d6a63; }
   .pasado .cabeza { fill: #2a2624; }
   .cuenta { text-align: center; font-size: 15px; color: var(--hueso-tenue); }
+  .cuenta label { display: block; margin-top: 12px; }
+  #nivel { font: inherit; color: var(--hueso); background: var(--hule-claro); border: 0; border-radius: 6px; padding: 6px 8px; max-width: 100%; }
   .cuenta b { display: block; color: var(--hueso); font: 600 26px/1.2 var(--titular); }
 
   .mesa {
@@ -150,7 +152,10 @@
 <body>
   <aside class="tanteador" aria-label="Tanteador">
     <div class="jugador solver"><strong>Solver</strong><span class="es-mano"></span><div class="dibujo"></div></div>
-    <div class="cuenta">Juegos ganados<b id="juegos"></b></div>
+    <div class="cuenta">Sets ganados<b id="sets"></b>
+      <label for="nivel">Rival</label>
+      <select id="nivel"><option value="0">Bot de siempre</option><option value="50">Intermedio</option><option value="80">Difícil</option><option value="100">Solver</option></select>
+    </div>
     <div class="jugador vos"><div class="dibujo"></div><strong>Vos</strong><span class="es-mano"></span></div>
   </aside>
   <main class="mesa">
@@ -194,8 +199,9 @@ function mostrar(v) {
     lugar.querySelector(".dibujo").innerHTML = fosforos(v.puntos[quien], quien === "vos" ? "Vos" : "Solver");
     lugar.querySelector(".es-mano").textContent = v.mano === quien ? "Es mano" : "";
   }
-  $("#juegos").textContent = `${v.juegos.vos} a ${v.juegos.solver}`;
-  $("#juegos").title = "Vos a solver";
+  $("#sets").textContent = `${v.sets.vos} a ${v.sets.solver}`;
+  $("#sets").title = "Vos a rival";
+  $("#nivel").value = v.nivel;
 
   const tapadas = v.fin
     ? v.fin.cartasSolver.filter((c) => !v.mesa.some((b) => b.solver?.id === c.id))
@@ -228,7 +234,7 @@ function acciones(v) {
     ? `Tantos: <b>vos ${v.tantos.vos}, solver ${v.tantos.solver}</b>`
     : v.fin ? `Tantos: vos ${v.tanto}, solver ${v.fin.tantoSolver}` : `Tenés <b>${v.tanto}</b> de tanto`;
   if (v.fin) {
-    $(".acciones").innerHTML = `<div class="cierre"><h1>${v.fin.titulo}</h1><button id="seguir">${v.fin.juegoTerminado ? "Jugar otro" : "Repartir"}</button></div><p class="estado">${tantos}</p>`;
+    $(".acciones").innerHTML = `<div class="cierre"><h1>${v.fin.titulo}</h1><button id="seguir">${v.fin.setTerminado ? "Jugar otro set" : "Repartir"}</button></div><p class="estado">${tantos}</p>`;
     return;
   }
   const botones = v.acciones.filter((a) => a.id >= 100).map((a) => {
@@ -252,7 +258,7 @@ function repaso(v) {
     const opciones = d.opciones.filter((o) => o.elegida || o.prob >= .01).sort((a, b) => b.prob - a.prob).map((o) =>
       `<div class="opcion ${o.elegida ? "elegida" : ""}"><div>${o.texto}</div><i style="--p:${o.prob * 100}%"></i><em>${o.prob > 0 && o.prob < .01 ? "<1" : Math.round(o.prob * 100)} %</em></div>`).join("");
     const cuerpo = d.origen === "libro" ? opciones
-      : `<p class="nota">${d.origen === "calculada" ? "Situación poco común: calculó la jugada en el momento." : "Situación poco común: no hay porcentajes guardados."}</p>`;
+      : `<p class="nota">${d.origen === "bot" ? "La decidió el bot de siempre, no el solver." : d.origen === "calculada" ? "Situación poco común: calculó la jugada en el momento." : "Situación poco común: no hay porcentajes guardados."}</p>`;
     return `<li><div><b>${d.texto}</b><span>${nombre(d.quien)}</span></div>${cuerpo}</li>`;
   }).join("");
   $(".repaso").scrollTop = 0;
@@ -269,6 +275,7 @@ async function pedir(ruta, opciones) {
 async function mover(ruta) {
   if (ocupado) return;
   ocupado = true;
+  $("#nivel").disabled = true;
   try {
     const vistas = await pedir(ruta, { method: "POST" });
     for (let i = 0; i < vistas.length; i++) {
@@ -291,8 +298,14 @@ async function mover(ruta) {
     }
   } finally {
     ocupado = false;
+    $("#nivel").disabled = false;
   }
 }
+
+$("#nivel").addEventListener("change", (e) => {
+  e.target.blur();
+  mover(`/nivel?${e.target.value}`);
+});
 
 document.addEventListener("click", (e) => {
   const boton = e.target.closest("button");

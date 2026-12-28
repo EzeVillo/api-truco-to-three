@@ -94,6 +94,7 @@ Variables obligatorias del perfil:
 | `TRUCO_DB_USER` | Usuario de la base |
 | `TRUCO_DB_PASSWORD` | Contraseña de la base, administrada como secreto |
 | `TRUCO_JWT_SECRET` | Secreto HS256 de al menos 32 bytes; no usar el default de desarrollo |
+| `TRUCO_SOLVER_BOOK` | Ruta del libro del solver; la imagen lo trae en `/app/solver.bin`, no hace falta definirla |
 | `SPRING_PROFILES_ACTIVE` | `prod` |
 
 `TRUCO_ALLOWED_ORIGINS` acepta una lista separada por comas de orígenes HTTPS explícitos

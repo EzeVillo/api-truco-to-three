@@ -46,6 +46,8 @@ truco:
   match:
     lobby-timeout-seconds: 300
     play-timeout-seconds: 30
+  solver:
+    book-path: ${TRUCO_SOLVER_BOOK:solver.bin}
   recording:
     enabled: ${TRUCO_RECORDING_ENABLED:false}
   league:

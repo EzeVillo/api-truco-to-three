@@ -1,5 +1,6 @@
 package com.villo.truco.solver;
 
+import com.villo.truco.domain.model.bot.solver.RoundState;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -41,24 +42,32 @@ final class PolicyBook {
   /** Probabilidades en el orden de {@link RoundState#legalActions()}, o {@code null} si no está. */
   double[] strategyFor(final RoundState state) {
 
-    final long key = state.infosetKey();
+    final var strategy = this.strategyFor(state.infosetKey());
+    return strategy == null || strategy.length != state.legalActions().length ? null : strategy;
+  }
+
+  double[] strategyFor(final long key) {
+
     int slot = this.home(key);
     while (this.index[slot] != 0) {
       final int i = this.index[slot] - 1;
       if (this.keys[i] == key) {
-        return this.read(i, state.legalActions().length);
+        return this.read(i);
       }
       slot = (slot + 1) & (this.index.length - 1);
     }
     return null;
   }
 
-  private double[] read(final int i, final int actions) {
+  long[] keys() {
+
+    return Arrays.copyOf(this.keys, this.size);
+  }
+
+  private double[] read(final int i) {
 
     final int start = this.starts[i];
-    if (this.starts[i + 1] - start != actions) {
-      return null;
-    }
+    final int actions = this.starts[i + 1] - start;
     final var strategy = new double[actions];
     double sum = 0;
     for (int a = 0; a < actions; a++) {

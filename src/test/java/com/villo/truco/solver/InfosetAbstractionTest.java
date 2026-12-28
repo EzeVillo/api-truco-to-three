@@ -2,6 +2,8 @@ package com.villo.truco.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.villo.truco.domain.model.bot.solver.Cards;
+import com.villo.truco.domain.model.bot.solver.RoundState;
 import java.util.HashMap;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.DisplayName;

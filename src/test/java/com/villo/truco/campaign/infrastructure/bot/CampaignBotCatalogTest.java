@@ -3,6 +3,7 @@ package com.villo.truco.campaign.infrastructure.bot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.villo.truco.domain.model.bot.BotProfile;
+import java.util.Comparator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +46,18 @@ class CampaignBotCatalogTest {
   void topPositionRequiresTheConfiguredPointBudget() {
 
     assertThat(catalog.ladder().bots().getFirst().points()).isEqualTo(43_200);
+  }
+
+  @Test
+  @DisplayName("el solver entra de a poco: el puesto 100 juega como siempre y el 1 es el solver puro")
+  void solverShareGrowsTowardsTheTop() {
+
+    final var shares = catalog.botProfiles().stream()
+        .map(profile -> profile.solverShare().percentage()).toList();
+
+    assertThat(shares.getFirst()).isEqualTo(100);
+    assertThat(shares.getLast()).isZero();
+    assertThat(shares).isSortedAccordingTo(Comparator.reverseOrder());
   }
 
 }

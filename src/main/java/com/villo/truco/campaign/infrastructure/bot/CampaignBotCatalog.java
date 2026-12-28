@@ -6,6 +6,7 @@ import com.villo.truco.campaign.domain.model.CampaignPointsCurve;
 import com.villo.truco.campaign.domain.ports.CampaignLadderProvider;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,6 +65,16 @@ public final class CampaignBotCatalog implements CampaignLadderProvider {
         jittered(lerp(30, 70, difficulty), jitter), jittered(lerp(20, 90, difficulty), jitter));
   }
 
+  /**
+   * El puesto 100 juega como siempre y el 1 es el solver puro. La raíz compensa que las primeras
+   * decisiones del solver cambian poco el resultado: así la dificultad sube pareja puesto a puesto.
+   */
+  private static SolverShare solverShareFor(final int position) {
+
+    final var difficulty = (double) (TOTAL_BOTS - position) / (TOTAL_BOTS - 1);
+    return new SolverShare((int) Math.round(100 * Math.sqrt(difficulty)));
+  }
+
   private static int lerp(final int from, final int to, final double progress) {
 
     return (int) Math.round(from + (to - from) * progress);
@@ -84,7 +95,8 @@ public final class CampaignBotCatalog implements CampaignLadderProvider {
   public List<BotProfile> botProfiles() {
 
     return this.ladder.bots().stream().map(
-            bot -> new BotProfile(bot.playerId(), bot.displayName(), personalityFor(bot.position())))
+            bot -> new BotProfile(bot.playerId(), bot.displayName(), personalityFor(bot.position()),
+                solverShareFor(bot.position())))
         .toList();
   }
 

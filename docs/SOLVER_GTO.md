@@ -3,8 +3,8 @@
 Herramienta de análisis en `src/test/java/com/villo/truco/solver/` que aproxima el **equilibrio
 de Nash** del game a 3 puntos (2 jugadores, suma cero) mediante **MCCFR con muestreo externo**
 (counterfactual regret minimization). Es *tooling de investigación en scope de test*: no forma
-parte del código de producción ni afecta la cobertura JaCoCo ni las reglas de ArchUnit
-(`DoNotIncludeTests`).
+parte del código de producción. La excepción son las reglas (`Cards` y `RoundState`), que viven en
+`domain/model/bot/solver` porque también las usan los bots para consultar el resultado.
 
 ## Para qué sirve
 
@@ -110,18 +110,30 @@ Sin esto, 2-0 llenaba la tabla y dejaba de aprender: ε̂=0,111 con 75M de infos
 ## Jugar contra el solver
 
 `jugar.cmd` (Windows, JDK 21) abre `http://localhost:8123`: una mesa local, para una sola persona, sin
-backend ni base. Escucha solo en esta máquina. Necesita en `solver-output/` los nueve `libro-a-b.tsv.gz`,
+backend ni base. Escucha solo en esta máquina. Necesita en `solver-output/` el archivo `solver.bin`,
 `checkpoint.properties` y los recursos `juego/cartas/*.webp` y `juego/voces/*.mp3` (son los de
-`public/cards` y `public/audio/calls` del frontend). Ocupa unos 300 MB con los libros cargados.
+`public/cards` y `public/audio/calls` del frontend). Lee las estrategias del disco: usa poca memoria.
 
-- `PolicyBook` carga cada libro; `PlayPolicy` decide y `PlayTable` lleva la partida. El solver solo usa
-  sus cartas y lo que pasó en la mesa, y la página recibe las del solver recién al terminar la ronda.
-- Lo que el libro haría menos del 3 % de las veces no se juega: es redondeo y resto del entrenamiento.
-  En 400.000 partidas contra el libro sin recortar empató (50,0 %).
-- El libro solo trae infosets con ≥20 visitas. Si la situación no está (~8 % de las decisiones contra
-  alguien que juega al azar), se calcula: rollouts contra las manos posibles del rival, pesadas por
-  Bayes. Esa jugada es una buena respuesta, no equilibrio.
+- **Nivel**: de cada 100 decisiones del rival, cuántas toma el solver; el resto son del bot de siempre
+  del backend (`UsualBot`). Cambiarlo arranca un set nuevo y cada nivel lleva su cuenta.
+- `PlayPolicy` decide y `PlayTable` lleva la partida. El solver solo usa sus cartas y lo que pasó en la
+  mesa, y la página recibe las del solver recién al terminar la ronda.
+- Si puede ganar el set en el acto, lo gana. Si la situación no está en el libro, la calcula: rollouts
+  contra las manos posibles del rival, pesadas por Bayes. Esa jugada es una buena respuesta, no
+  equilibrio.
 - Al terminar cada ronda, el repaso muestra las probabilidades de cada decisión, propias y del solver.
+
+## El libro de los bots
+
+Los bots del backend usan el mismo solver: ver [`decisiones/bot-solver.md`](decisiones/bot-solver.md).
+`SolverBookWriter` junta los nueve `libro-a-b.tsv.gz` en `solver.bin`, el archivo que leen el backend y
+el juego local. Lo que el libro haría menos del 3 % de las veces se descarta: es resto del
+entrenamiento (en 400.000 partidas contra el libro sin recortar empató, 50,0 %).
+
+El libro completo (`exportMinVisits=1`) trae 26,1 millones de situaciones y ocupa 184 MB. Con el
+umbral de 20 visitas eran 9,2 millones y 65 MB, pero quedaba más explotable: jugando desde el libro,
+2-0 daba ε̂ = 0,055 contra 0,019 del completo. En los demás marcadores el completo dio entre −0,019 y
+0,011, dentro del error de muestreo (hasta ±0,017).
 
 ## Cómo correr
 
@@ -137,7 +149,8 @@ backend ni base. Escucha solo en esta máquina. Necesita en `solver-output/` los
 - `solver.brDeals` / `solver.brRollouts`: muestras para la cota de explotabilidad
   (defaults 2.000 / 32; `-Dsolver.brDeals=0` la desactiva).
 - `solver.only=a,b`: resuelve **un solo marcador** (ver "modo por marcador").
-- `solver.exportMinVisits`: umbral de visitas para entrar al libro exportado (default 20).
+- `solver.exportMinVisits`: umbral de visitas para entrar al libro exportado (default 20). Con 1
+  sale completo.
 - `solver.resume=false`: ignora el checkpoint.
 - `solver.seed`: semilla (default fija, para reproducibilidad).
 - `-PsolverHeap`: heap del JVM de tests (default `4g`).
@@ -188,7 +201,7 @@ un lote de tres con 15M cada uno entra en 4 GB.
 
 ```bash
 # Un comando por nivel, en este orden: 2,2 | 2,1;1,2 | 2,0;1,1;0,2 | 1,0;0,1 | 0,0
-./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true "-Dsolver.only=2,0;1,1;0,2" -Dsolver.iterations=40000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=15000000 -Dsolver.brDeals=8000 -Dsolver.brRollouts=200 -PsolverHeap=4g
+./gradlew test --tests "*.GtoSolverExplorationTest" -Dsolver.run=true "-Dsolver.only=2,0;1,1;0,2" -Dsolver.iterations=40000000 -Dsolver.playouts=2000000 -Dsolver.maxNodesPerState=15000000 -Dsolver.brDeals=8000 -Dsolver.brRollouts=200 -Dsolver.exportMinVisits=1 -PsolverHeap=4g
 ```
 
 Heap: calculá unos 60 bytes por nodo más margen (32M de nodos ocuparon 2 GB).

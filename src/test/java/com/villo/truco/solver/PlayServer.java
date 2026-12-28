@@ -2,6 +2,8 @@ package com.villo.truco.solver;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.infrastructure.bot.SolverBookFile;
 import java.io.IOException;
 import java.net.BindException;
 import java.net.InetAddress;
@@ -10,17 +12,19 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.Properties;
 import java.util.SplittableRandom;
 
 /**
  * Página local para jugar contra el solver (ver {@code jugar.cmd}). Escucha solo en esta máquina y
- * lleva una única mesa. No usa el backend ni la base: lee los libros de {@code solver-output/}.
+ * lleva una única mesa. No usa el backend ni la base: lee {@code solver-output/solver.bin}.
  */
 public final class PlayServer {
 
   private static final int PORT = 8123;
+  private static final int SOLVER_LEVEL = 100;
   private static final String ADDRESS = "http://localhost:" + PORT + "/";
 
   private final Path assets;
@@ -34,21 +38,33 @@ public final class PlayServer {
 
     final var checkpoint = read(output.resolve("checkpoint.properties"));
     final var values = new double[3][3];
-    final var books = new PolicyBook[3][3];
     for (int mano = 0; mano < 3; mano++) {
       for (int pie = 0; pie < 3; pie++) {
         final String score = mano + "-" + pie;
         values[mano][pie] = Double.parseDouble(checkpoint.getProperty("V." + score));
-        books[mano][pie] = PolicyBook.load(output.resolve("libro-" + score + ".tsv.gz"));
       }
     }
-    final var games = Files.exists(this.tally) ? read(this.tally) : new Properties();
+    final var book = new SolverBookFile(output.resolve("solver.bin"));
     this.table = new PlayTable(
-        new PlayPolicy((mano, pie, state) -> books[mano][pie].strategyFor(state), values),
-        new SplittableRandom(new java.security.SecureRandom().nextLong()),
-        Integer.parseInt(games.getProperty("vos", "0")),
-        Integer.parseInt(games.getProperty("solver", "0")));
-    this.table.nextRound();
+        new PlayPolicy((mano, pie, state) -> book.strategyFor(mano, pie, state).orElse(null),
+            values),
+        new UsualBot(new BotPersonality(50, 50, 50, 50, 50)),
+        new SplittableRandom(new SecureRandom().nextLong()), SOLVER_LEVEL);
+    this.startSet(SOLVER_LEVEL);
+  }
+
+  /** La cuenta del solver puro usa las claves sin sufijo: es la que ya existía. */
+  private static String suffix(final int level) {
+
+    return level == SOLVER_LEVEL ? "" : "." + level;
+  }
+
+  private List<String> startSet(final int level) throws IOException {
+
+    final var sets = Files.exists(this.tally) ? read(this.tally) : new Properties();
+    return this.table.startSet(level,
+        Integer.parseInt(sets.getProperty("vos" + suffix(level), "0")),
+        Integer.parseInt(sets.getProperty("solver" + suffix(level), "0")));
   }
 
   public static void main(final String[] args) throws IOException {
@@ -62,7 +78,7 @@ public final class PlayServer {
       openBrowser(open);
       return;
     }
-    System.out.println("Cargando las estrategias...");
+    System.out.println("Abriendo las estrategias...");
     final var game = new PlayServer(Path.of("solver-output"));
     server.createContext("/", game::handle);
     server.start();
@@ -93,7 +109,7 @@ public final class PlayServer {
       switch (request) {
         case "GET /" -> this.sendPage(exchange);
         case "GET /estado" -> this.sendViews(exchange, List.of(this.currentView()));
-        case "POST /jugar", "POST /seguir" -> this.move(exchange, request.endsWith("jugar"));
+        case "POST /jugar", "POST /seguir", "POST /nivel" -> this.move(exchange, request);
         default -> this.sendAsset(exchange, request);
       }
     }
@@ -104,7 +120,7 @@ public final class PlayServer {
     return this.table.lastView();
   }
 
-  private void move(final HttpExchange exchange, final boolean play) throws IOException {
+  private void move(final HttpExchange exchange, final String request) throws IOException {
 
     // Otra página abierta en el navegador podría mandar un POST: solo vale el de la propia.
     final String origin = exchange.getRequestHeaders().getFirst("Origin");
@@ -115,8 +131,12 @@ public final class PlayServer {
     final List<String> views;
     synchronized (this) {
       try {
-        views = play ? this.table.play(Integer.parseInt(exchange.getRequestURI().getQuery()))
-            : this.table.nextRound();
+        final String query = exchange.getRequestURI().getQuery();
+        views = switch (request) {
+          case "POST /jugar" -> this.table.play(Integer.parseInt(query));
+          case "POST /nivel" -> this.startSet(Integer.parseInt(query));
+          default -> this.table.nextRound();
+        };
       } catch (final IllegalArgumentException | IllegalStateException e) {
         send(exchange, 409, "text/plain", e.getMessage().getBytes(StandardCharsets.UTF_8));
         return;
@@ -130,11 +150,12 @@ public final class PlayServer {
 
   private void saveTally() throws IOException {
 
-    final var games = new Properties();
-    games.setProperty("vos", String.valueOf(this.table.gamesWonByHuman()));
-    games.setProperty("solver", String.valueOf(this.table.gamesWonBySolver()));
+    final var sets = Files.exists(this.tally) ? read(this.tally) : new Properties();
+    final String suffix = suffix(this.table.level());
+    sets.setProperty("vos" + suffix, String.valueOf(this.table.setsWonByHuman()));
+    sets.setProperty("solver" + suffix, String.valueOf(this.table.setsWonBySolver()));
     try (var out = Files.newOutputStream(this.tally)) {
-      games.store(out, "Juegos ganados");
+      sets.store(out, "Sets ganados");
     }
   }
 

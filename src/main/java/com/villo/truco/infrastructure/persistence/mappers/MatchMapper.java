@@ -10,10 +10,12 @@ import com.villo.truco.domain.model.match.MatchSnapshotExtractor;
 import com.villo.truco.domain.model.match.PlayedHandSnapshot;
 import com.villo.truco.domain.model.match.RoundSnapshot;
 import com.villo.truco.domain.model.match.TrucoSnapshot;
+import com.villo.truco.domain.model.match.valueobjects.ActionType;
 import com.villo.truco.domain.model.match.valueobjects.EnvidoCall;
 import com.villo.truco.domain.model.match.valueobjects.HandId;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.model.match.valueobjects.MatchStatus;
+import com.villo.truco.domain.model.match.valueobjects.RoundAction;
 import com.villo.truco.domain.model.match.valueobjects.RoundId;
 import com.villo.truco.domain.model.match.valueobjects.RoundStatus;
 import com.villo.truco.domain.model.match.valueobjects.TrucoCall;
@@ -25,6 +27,7 @@ import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.domain.shared.valueobjects.Visibility;
 import com.villo.truco.infrastructure.persistence.entities.MatchJpaEntity;
 import com.villo.truco.infrastructure.persistence.entities.RoundData;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -93,7 +96,8 @@ public class MatchMapper {
         toTrucoData(round.trucoStateMachine()), toEnvidoData(round.envidoStateMachine()),
         round.status().name(), round.currentTurn().value(),
         round.turnBeforeTrucoCall() != null ? round.turnBeforeTrucoCall().value() : null,
-        round.turnBeforeEnvidoCall() != null ? round.turnBeforeEnvidoCall().value() : null);
+        round.turnBeforeEnvidoCall() != null ? round.turnBeforeEnvidoCall().value() : null,
+        round.actions().stream().map(this::toRoundActionData).toList());
   }
 
   private RoundData.HandData toHandData(final HandSnapshot hand) {
@@ -144,7 +148,22 @@ public class MatchMapper {
         toTrucoSnapshot(data.trucoStateMachine()), toEnvidoSnapshot(data.envidoStateMachine()),
         RoundStatus.valueOf(data.status()), new PlayerId(data.currentTurn()),
         data.turnBeforeTrucoCall() != null ? new PlayerId(data.turnBeforeTrucoCall()) : null,
-        data.turnBeforeEnvidoCall() != null ? new PlayerId(data.turnBeforeEnvidoCall()) : null);
+        data.turnBeforeEnvidoCall() != null ? new PlayerId(data.turnBeforeEnvidoCall()) : null,
+        toRoundActions(data.actions()));
+  }
+
+  /** Las rondas guardadas antes de registrar la historia no traen la lista. */
+  private List<RoundAction> toRoundActions(final List<RoundData.RoundActionData> actions) {
+
+    return actions == null ? List.of() : actions.stream().map(
+        action -> new RoundAction(new PlayerId(action.playerId()),
+            ActionType.valueOf(action.type()), toCard(action.card()), action.detail())).toList();
+  }
+
+  private RoundData.RoundActionData toRoundActionData(final RoundAction action) {
+
+    return new RoundData.RoundActionData(action.playerId().value(), action.type().name(),
+        toCardData(action.card()), action.detail());
   }
 
   private HandSnapshot toHandSnapshot(final RoundData.HandData data) {

@@ -1,4 +1,4 @@
-package com.villo.truco.solver;
+package com.villo.truco.domain.model.bot.solver;
 
 /**
  * Representación entera de las 40 cartas para el solver: id = palo * 10 + índiceDeNúmero.
@@ -28,6 +28,11 @@ public final class Cards {
 
   private Cards() {
 
+  }
+
+  public static int id(final int suit, final int number) {
+
+    return suit * 10 + (number >= 10 ? number - 3 : number - 1);
   }
 
   public static int suit(final int id) {

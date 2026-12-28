@@ -1,19 +1,20 @@
 package com.villo.truco.solver;
 
+import com.villo.truco.domain.model.bot.solver.Cards;
+import com.villo.truco.domain.model.bot.solver.RoundState;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.SplittableRandom;
 import java.util.stream.Collectors;
 
 /**
- * Mesa de una persona contra el solver: lleva el juego a 3 puntos exactos, alterna el mano y arma lo
+ * Mesa de una persona contra el solver: lleva el set a 3 puntos exactos, alterna el mano y arma lo
  * que se ve. Las cartas del solver solo salen de acá cuando se juegan o cuando la round terminó.
  */
 final class PlayTable {
 
-  /** El libro redondea y arrastra restos del entrenamiento: por debajo de esto no se juega. */
-  private static final double MIN_PROBABILITY = 0.03;
   private static final int HUMAN = 0;
   private static final int SOLVER = 1;
 
@@ -26,11 +27,12 @@ final class PlayTable {
   }
 
   private final PlayPolicy policy;
+  private final UsualBot bot;
   private final SplittableRandom random;
 
   /** Todo indexado por quién: 0 = persona, 1 = solver. */
   private final int[] points = new int[2];
-  private final int[] games;
+  private final int[] sets = new int[2];
   private final int[][] dealt = new int[2][];
   private final List<List<Integer>> played = List.of(new ArrayList<>(), new ArrayList<>());
 
@@ -44,24 +46,28 @@ final class PlayTable {
   private boolean tantosRevealed;
   private String lastView;
 
-  PlayTable(final PlayPolicy policy, final SplittableRandom random, final int humanGames,
-      final int solverGames) {
+  /** De cada 100 decisiones, cuántas toma el solver; el resto son del bot de siempre. */
+  private int level;
+
+  PlayTable(final PlayPolicy policy, final UsualBot bot, final SplittableRandom random,
+      final int level) {
 
     this.policy = policy;
     this.random = random;
-    this.games = new int[] {humanGames, solverGames};
+    this.bot = bot;
+    this.level = level;
     this.firstMano = random.nextInt(2);
     this.mano = 1 - this.firstMano;
   }
 
-  int gamesWonByHuman() {
+  int setsWonByHuman() {
 
-    return this.games[HUMAN];
+    return this.sets[HUMAN];
   }
 
-  int gamesWonBySolver() {
+  int setsWonBySolver() {
 
-    return this.games[SOLVER];
+    return this.sets[SOLVER];
   }
 
   /** Lo último que se mostró, para recargar la página sin perder la partida. */
@@ -81,7 +87,29 @@ final class PlayTable {
         : new int[0];
   }
 
-  /** Reparte otra round (o arranca otro juego) y avanza hasta que le toque a la persona. */
+  /** Abandona lo que se esté jugando y arranca un set nuevo en ese nivel, con su propia cuenta. */
+  List<String> startSet(final int newLevel, final int humanSets, final int solverSets) {
+
+    if (newLevel < 0 || newLevel > 100) {
+      throw new IllegalArgumentException("Nivel desconocido");
+    }
+    this.level = newLevel;
+    this.sets[HUMAN] = humanSets;
+    this.sets[SOLVER] = solverSets;
+    this.points[HUMAN] = 0;
+    this.points[SOLVER] = 0;
+    this.firstMano = 1 - this.firstMano;
+    this.mano = 1 - this.firstMano;
+    this.state = null;
+    return this.nextRound();
+  }
+
+  int level() {
+
+    return this.level;
+  }
+
+  /** Reparte otra round (o arranca otro set) y avanza hasta que le toque a la persona. */
   List<String> nextRound() {
 
     if (this.roundInProgress()) {
@@ -120,7 +148,7 @@ final class PlayTable {
   /** Jugada de la persona y lo que conteste el solver, una vista por jugada. */
   List<String> play(final int action) {
 
-    if (java.util.Arrays.stream(this.humanActions()).noneMatch(legal -> legal == action)) {
+    if (Arrays.stream(this.humanActions()).noneMatch(legal -> legal == action)) {
       throw new IllegalArgumentException("Esa jugada no se puede hacer ahora");
     }
     final var frames = new ArrayList<String>();
@@ -134,8 +162,15 @@ final class PlayTable {
 
     while (this.roundInProgress() && this.whoseTurn() == SOLVER) {
       final int[] actions = this.state.legalActions();
-      var strategy = dropRare(
-          this.policy.fromBook(this.startMano, this.startPie, this.state));
+      if (this.random.nextInt(100) >= this.level) {
+        final int usual = this.bot.decide(this.state, this.played.get(SOLVER),
+            this.played.get(HUMAN), this.history);
+        frames.add(this.advance(SOLVER, usual, null, "bot"));
+        continue;
+      }
+      final int certain = this.certainWin();
+      var strategy = certain >= 0 ? only(certain, actions)
+          : this.policy.fromBook(this.startMano, this.startPie, this.state);
       final String origin = strategy == null ? "calculada" : "libro";
       final int action;
       if (strategy == null) {
@@ -144,10 +179,7 @@ final class PlayTable {
         final int humanTanto = this.tantosRevealed ? this.state.envidoScoreOf(1 - role) : -1;
         action = this.policy.search(role, this.dealt[SOLVER], this.startMano, this.startPie,
             this.history, humanTanto, this.random);
-        strategy = new double[actions.length];
-        for (int a = 0; a < actions.length; a++) {
-          strategy[a] = actions[a] == action ? 1 : 0;
-        }
+        strategy = only(action, actions);
       } else {
         action = actions[PlayPolicy.sample(strategy, this.random)];
       }
@@ -155,21 +187,15 @@ final class PlayTable {
     }
   }
 
-  static double[] dropRare(final double[] strategy) {
+  private int certainWin() {
 
-    if (strategy == null) {
-      return null;
-    }
-    final var kept = new double[strategy.length];
-    double sum = 0;
-    for (int a = 0; a < kept.length; a++) {
-      kept[a] = strategy[a] >= MIN_PROBABILITY ? strategy[a] : 0;
-      sum += kept[a];
-    }
-    for (int a = 0; a < kept.length; a++) {
-      kept[a] /= sum;
-    }
-    return kept;
+    return Arrays.stream(this.state.legalActions()).filter(this.state::winsForSure).findFirst()
+        .orElse(-1);
+  }
+
+  private static double[] only(final int action, final int[] actions) {
+
+    return Arrays.stream(actions).mapToDouble(a -> a == action ? 1 : 0).toArray();
   }
 
   private String advance(final int who, final int action, final double[] strategy,
@@ -194,7 +220,7 @@ final class PlayTable {
     this.points[this.mano] = this.state.scoreMano();
     this.points[1 - this.mano] = this.state.scorePie();
     if (this.state.isTerminal() && this.state.gameWinner() >= 0) {
-      this.games[this.who(this.state.gameWinner())]++;
+      this.sets[this.who(this.state.gameWinner())]++;
     }
     return this.view(who, action, text);
   }
@@ -255,7 +281,8 @@ final class PlayTable {
           .append(",\"esCarta\":").append(action < Cards.DECK_SIZE).append('}');
     }
     json.append(",\"puntos\":").append(pair(this.points[HUMAN], this.points[SOLVER]))
-        .append(",\"juegos\":").append(pair(this.games[HUMAN], this.games[SOLVER]))
+        .append(",\"nivel\":").append(this.level).append(",\"sets\":")
+        .append(pair(this.sets[HUMAN], this.sets[SOLVER]))
         .append(",\"mano\":").append(name(this.mano))
         .append(",\"turno\":").append(over ? "null" : name(this.whoseTurn()))
         .append(",\"cartas\":").append(this.humanHand())
@@ -280,7 +307,7 @@ final class PlayTable {
 
   private String humanHand() {
 
-    return java.util.Arrays.stream(this.dealt[HUMAN])
+    return Arrays.stream(this.dealt[HUMAN])
         .filter(card -> !this.played.get(HUMAN).contains(card)).mapToObj(PlayTable::card)
         .collect(Collectors.joining(",", "[", "]"));
   }
@@ -306,7 +333,7 @@ final class PlayTable {
 
   private String actions() {
 
-    return java.util.Arrays.stream(this.humanActions())
+    return Arrays.stream(this.humanActions())
         .mapToObj(a -> "{\"id\":" + a + ",\"texto\":" + quote(this.text(a)) + "}")
         .collect(Collectors.joining(",", "[", "]"));
   }
@@ -316,15 +343,15 @@ final class PlayTable {
     final int[] gained = {
         this.points[HUMAN] - (this.mano == HUMAN ? this.startMano : this.startPie),
         this.points[SOLVER] - (this.mano == SOLVER ? this.startMano : this.startPie)};
-    final boolean gameOver = this.state.gameWinner() >= 0;
+    final boolean setOver = this.state.gameWinner() >= 0;
     final String title;
-    if (gameOver) {
+    if (setOver) {
       final int winner = this.who(this.state.gameWinner());
       if (this.points[winner] == 3) {
-        title = winner == HUMAN ? "Ganaste el juego" : "El solver ganó el juego";
+        title = winner == HUMAN ? "Ganaste el set" : "El solver ganó el set";
       } else {
-        title = winner == HUMAN ? "El solver se pasó: ganaste el juego"
-            : "Te pasaste: el solver ganó el juego";
+        title = winner == HUMAN ? "El solver se pasó: ganaste el set"
+            : "Te pasaste: el solver ganó el set";
       }
     } else if (gained[HUMAN] > 0 && gained[SOLVER] > 0) {
       title = "Sumaste " + gained[HUMAN] + " y el solver " + gained[SOLVER];
@@ -337,8 +364,8 @@ final class PlayTable {
         .map(o -> "{\"texto\":" + quote(o.text) + ",\"prob\":" + String.format(Locale.ROOT, "%.3f",
             o.probability) + ",\"elegida\":" + o.chosen + "}")
         .collect(Collectors.joining(",", "[", "]")) + "}").collect(Collectors.joining(",", "[", "]"));
-    return "{\"titulo\":" + quote(title) + ",\"juegoTerminado\":" + gameOver + ",\"cartasSolver\":"
-        + java.util.Arrays.stream(this.dealt[SOLVER]).mapToObj(PlayTable::card)
+    return "{\"titulo\":" + quote(title) + ",\"setTerminado\":" + setOver + ",\"cartasSolver\":"
+        + Arrays.stream(this.dealt[SOLVER]).mapToObj(PlayTable::card)
         .collect(Collectors.joining(",", "[", "]")) + ",\"tantoSolver\":" + this.tantoOf(SOLVER)
         + ",\"repaso\":" + review + "}";
   }

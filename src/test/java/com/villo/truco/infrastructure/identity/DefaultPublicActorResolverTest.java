@@ -6,6 +6,7 @@ import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.auth.domain.ports.UserQueryRepository;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.List;
 import java.util.Map;
@@ -121,7 +122,8 @@ class DefaultPublicActorResolverTest {
   void resolvesBotToDisplayName() {
 
     final var botId = PlayerId.generate();
-    final var bot = new BotProfile(botId, "El Mentiroso", new BotPersonality(90, 20, 70, 50, 30));
+    final var bot = new BotProfile(botId, "El Mentiroso", new BotPersonality(90, 20, 70, 50, 30),
+        new SolverShare(0));
     final var resolver = new DefaultPublicActorResolver(userQueryRepositoryWith(Map.of()),
         botRegistryWith(bot));
 
@@ -157,7 +159,8 @@ class DefaultPublicActorResolverTest {
     final var registeredPlayer = PlayerId.generate();
     final var botId = PlayerId.generate();
     final var guestId = PlayerId.of("bbbbbbbb-1234-1234-1234-1234567890ab");
-    final var bot = new BotProfile(botId, "El Pescador", new BotPersonality(30, 40, 50, 60, 70));
+    final var bot = new BotProfile(botId, "El Pescador", new BotPersonality(30, 40, 50, 60, 70),
+        new SolverShare(0));
 
     final var resolver = new DefaultPublicActorResolver(
         userQueryRepositoryWith(Map.of(registeredPlayer, "flor")), botRegistryWith(bot));

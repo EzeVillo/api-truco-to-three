@@ -9,6 +9,7 @@ import com.villo.truco.application.ports.BotRegistry;
 import com.villo.truco.auth.domain.ports.UserQueryRepository;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.history.domain.model.MatchEndReason;
@@ -72,7 +73,8 @@ class GetPlayerMatchHistoryQueryHandlerTest {
     seedHistory(player, bot, MatchOutcome.LOST);
     when(this.botRegistry.isBot(bot)).thenReturn(true);
     when(this.botRegistry.getProfile(bot)).thenReturn(
-        Optional.of(new BotProfile(bot, "Don Truco", new BotPersonality(50, 50, 50, 50, 50))));
+        Optional.of(new BotProfile(bot, "Don Truco", new BotPersonality(50, 50, 50, 50, 50),
+            new SolverShare(0))));
     when(this.userQueryRepository.findUsernamesByIds(anySet())).thenReturn(new HashMap<>());
 
     final var dto = this.handler.handle(new GetPlayerMatchHistoryQuery(player.value().toString()));

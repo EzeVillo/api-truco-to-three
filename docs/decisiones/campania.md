@@ -42,7 +42,7 @@ logro de ganarle a todos.
   `Set<PlayerId>` de hidden bots desde `CampaignBotCatalog`).
 
 **Catálogo:** `CampaignBotCatalog` (determinista, IDs `c0000000-...-NNN`, personalidad escalada por
-franja) implementa `CampaignLadderProvider` y registra los bots en el `BotRegistry` vía
+franja y porcentaje de solver creciente hacia el #1, ver [`bot-solver.md`](bot-solver.md)) implementa `CampaignLadderProvider` y registra los bots en el `BotRegistry` vía
 `CampaignBotCatalogInitializer`.
 
 **Endpoints:** `GET /api/campaign` (ranking + progreso) y `POST /api/campaign/challenges` (body

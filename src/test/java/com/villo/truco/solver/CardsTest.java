@@ -2,6 +2,7 @@ package com.villo.truco.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.villo.truco.domain.model.bot.solver.Cards;
 import com.villo.truco.domain.model.match.CardEvaluationService;
 import com.villo.truco.domain.shared.cards.valueobjects.Card;
 import com.villo.truco.domain.shared.cards.valueobjects.Suit;

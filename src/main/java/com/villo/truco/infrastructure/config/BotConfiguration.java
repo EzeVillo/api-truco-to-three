@@ -26,6 +26,8 @@ import com.villo.truco.application.usecases.commands.MatchEnvidoScoring;
 import com.villo.truco.application.usecases.commands.PlayerAvailabilityChecker;
 import com.villo.truco.application.usecases.queries.GetBotsQueryHandler;
 import com.villo.truco.domain.model.bot.EnvidoScoring;
+import com.villo.truco.domain.model.bot.solver.SolverBook;
+import com.villo.truco.domain.model.bot.solver.SolverDecisionEngine;
 import com.villo.truco.domain.ports.BotVsBotMatchRegistry;
 import com.villo.truco.domain.ports.MatchEventNotifier;
 import com.villo.truco.domain.ports.MatchLockingRepository;
@@ -33,8 +35,11 @@ import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.ports.MatchRepository;
 import com.villo.truco.infrastructure.bot.AsyncBotActionExecutor;
 import com.villo.truco.infrastructure.bot.BotCatalogInitializer;
+import com.villo.truco.infrastructure.bot.FileSolverBook;
 import com.villo.truco.infrastructure.pipeline.UseCasePipeline;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -59,6 +64,7 @@ public class BotConfiguration {
   private final RespondEnvidoUseCase respondEnvidoUseCase;
   private final FoldUseCase foldUseCase;
   private final UseCasePipeline retryTransactionalPipeline;
+  private final SolverProperties solverProperties;
 
   public BotConfiguration(final BotRegistry botRegistry,
       final BotVsBotMatchRegistry botVsBotMatchRegistry,
@@ -70,7 +76,8 @@ public class BotConfiguration {
       @Lazy final RespondTrucoUseCase respondTrucoUseCase,
       @Lazy final CallEnvidoUseCase callEnvidoUseCase,
       @Lazy final RespondEnvidoUseCase respondEnvidoUseCase, @Lazy final FoldUseCase foldUseCase,
-      @Qualifier("retryTransactionalPipeline") final UseCasePipeline retryTransactionalPipeline) {
+      @Qualifier("retryTransactionalPipeline") final UseCasePipeline retryTransactionalPipeline,
+      final SolverProperties solverProperties) {
 
     this.botRegistry = botRegistry;
     this.botVsBotMatchRegistry = botVsBotMatchRegistry;
@@ -86,6 +93,7 @@ public class BotConfiguration {
     this.respondEnvidoUseCase = respondEnvidoUseCase;
     this.foldUseCase = foldUseCase;
     this.retryTransactionalPipeline = retryTransactionalPipeline;
+    this.solverProperties = solverProperties;
   }
 
   @Bean
@@ -101,11 +109,19 @@ public class BotConfiguration {
   }
 
   @Bean
+  SolverBook solverBook() {
+
+    return new FileSolverBook(Path.of(this.solverProperties.getBookPath()));
+  }
+
+  @Bean
   ExecuteBotTurnUseCase executeBotTurnCommandHandler() {
 
+    final var random = new Random();
     return new ExecuteBotTurnCommandHandler(this.botRegistry, this.matchQueryRepository,
         this.playCardUseCase, this.callTrucoUseCase, this.respondTrucoUseCase,
-        this.callEnvidoUseCase, this.respondEnvidoUseCase, this.foldUseCase, this.envidoScoring());
+        this.callEnvidoUseCase, this.respondEnvidoUseCase, this.foldUseCase, this.envidoScoring(),
+        new SolverDecisionEngine(this.solverBook(), random), random);
   }
 
   @Bean

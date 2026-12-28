@@ -2,8 +2,6 @@ package com.villo.truco.domain.model.match;
 
 import com.villo.truco.domain.model.match.events.ActionDeadlineClearedEvent;
 import com.villo.truco.domain.model.match.events.ActionDeadlineSetEvent;
-import com.villo.truco.domain.model.match.events.SetScoreChangedEvent;
-import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.events.MatchAbandonedEvent;
 import com.villo.truco.domain.model.match.events.MatchCancelledEvent;
 import com.villo.truco.domain.model.match.events.MatchCreatedEvent;
@@ -17,6 +15,8 @@ import com.villo.truco.domain.model.match.events.PlayerJoinedEvent;
 import com.villo.truco.domain.model.match.events.PlayerReadyEvent;
 import com.villo.truco.domain.model.match.events.PublicMatchLobbyOpenedEvent;
 import com.villo.truco.domain.model.match.events.ScoreChangedEvent;
+import com.villo.truco.domain.model.match.events.SetScoreChangedEvent;
+import com.villo.truco.domain.model.match.events.SetStartedEvent;
 import com.villo.truco.domain.model.match.exceptions.InvalidJoinCodeException;
 import com.villo.truco.domain.model.match.exceptions.InvalidMatchStateException;
 import com.villo.truco.domain.model.match.exceptions.MatchNotFullException;
@@ -24,9 +24,11 @@ import com.villo.truco.domain.model.match.exceptions.PlayerNotInMatchException;
 import com.villo.truco.domain.model.match.exceptions.PrivateMatchVisibilityAccessException;
 import com.villo.truco.domain.model.match.exceptions.PublicMatchLobbyUnavailableException;
 import com.villo.truco.domain.model.match.exceptions.SamePlayerMatchException;
+import com.villo.truco.domain.model.match.valueobjects.ActionType;
 import com.villo.truco.domain.model.match.valueobjects.AvailableAction;
 import com.villo.truco.domain.model.match.valueobjects.CurrentHandInfo;
 import com.villo.truco.domain.model.match.valueobjects.EnvidoCall;
+import com.villo.truco.domain.model.match.valueobjects.EnvidoResponse;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.model.match.valueobjects.MatchStatus;
 import com.villo.truco.domain.model.match.valueobjects.PlayedHandInfo;
@@ -42,6 +44,7 @@ import com.villo.truco.domain.shared.valueobjects.Visibility;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -858,6 +861,30 @@ public final class Match extends AggregateBase<MatchId> {
     Objects.requireNonNull(playerId, "PlayerId cannot be null");
     this.validatePlayerInMatch(playerId);
     return MatchPlayerDecisionViewExtractor.extract(this, playerId);
+  }
+
+  /** La ronda en curso vista por ese jugador, o vacío si no hay ronda. */
+  public Optional<RoundHistoryView> getRoundHistoryFor(final PlayerId playerId) {
+
+    Objects.requireNonNull(playerId, "PlayerId cannot be null");
+    this.validatePlayerInMatch(playerId);
+    if (this.currentRound == null) {
+      return Optional.empty();
+    }
+
+    final var isPlayerOne = playerId.equals(this.playerOne);
+    final var actions = this.currentRound.getActions();
+    final var envidoAccepted = actions.stream().anyMatch(
+        action -> action.type() == ActionType.RESPOND_ENVIDO && EnvidoResponse.QUIERO.name()
+            .equals(action.detail()));
+    final var rivalEnvido = envidoAccepted ? CardEvaluationService.envidoScore(
+        this.currentRound.getOriginalCardsOf(isPlayerOne ? this.playerTwo : this.playerOne)) : null;
+
+    return Optional.of(
+        new RoundHistoryView(playerId, playerId.equals(this.currentRound.getMano()),
+            isPlayerOne ? this.scorePlayerOne : this.scorePlayerTwo,
+            isPlayerOne ? this.scorePlayerTwo : this.scorePlayerOne,
+            this.currentRound.getOriginalCardsOf(playerId), actions, rivalEnvido));
   }
 
   public List<Card> getCardsOf(final PlayerId playerId) {

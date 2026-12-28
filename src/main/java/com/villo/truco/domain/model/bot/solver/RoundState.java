@@ -1,4 +1,4 @@
-package com.villo.truco.solver;
+package com.villo.truco.domain.model.bot.solver;
 
 import java.util.Arrays;
 
@@ -12,7 +12,7 @@ import java.util.Arrays;
  * <p>Roles: {@code 0} = mano de la round (juega primero), {@code 1} = pie.
  *
  * <p>La equivalencia con el dominio se verifica por fuzzing en
- * {@code RoundStateDomainEquivalenceTest}.
+ * {@code RoundVsSolverEquivalenceTest}.
  */
 public final class RoundState {
 
@@ -343,6 +343,20 @@ public final class RoundState {
       }
     }
     return count;
+  }
+
+  /**
+   * Si quien juega gana el set en el acto con esa acción, sin depender de cartas ocultas. Querer un
+   * envido depende del tanto del rival: nunca se da por seguro.
+   */
+  public boolean winsForSure(final int action) {
+
+    if (action == ENVIDO_QUIERO) {
+      return false;
+    }
+    final var next = this.copy();
+    next.apply(action);
+    return next.isTerminal() && next.gameWinner() == this.turn;
   }
 
   // --- transiciones ---

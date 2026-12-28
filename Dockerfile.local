@@ -10,6 +10,9 @@
 #     -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/truco \
 #     truco-local
 #
+# No incluye el libro del solver: sin él los bots juegan sólo con su personalidad. Para usarlo,
+# agregar a `docker run`: -v "<ruta a solver.bin>:/app/solver.bin:ro"
+#
 # Requiere Docker con >= 8 GB de RAM asignada. La compilación tarda 10-25 min.
 
 ###############################################################################

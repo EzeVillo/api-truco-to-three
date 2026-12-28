@@ -36,7 +36,7 @@ public final class MatchSnapshotExtractor {
         round.getPlayerOne(), round.getPlayerTwo(), extractHand(round.getHandPlayerOne()),
         extractHand(round.getHandPlayerTwo()), playedHands, currentHandCards, truco, envido,
         round.getStatus(), round.getCurrentTurn(), round.getTurnBeforeTrucoCall(),
-        round.getTurnBeforeEnvidoCall());
+        round.getTurnBeforeEnvidoCall(), round.getActions());
   }
 
   private static HandSnapshot extractHand(final Hand hand) {

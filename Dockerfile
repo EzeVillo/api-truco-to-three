@@ -19,8 +19,10 @@ RUN apt-get update \
     && groupadd --system spring && useradd --system --gid spring spring
 
 WORKDIR /app
+# Va antes que el binario: cambia muy poco y así su capa se reutiliza entre releases.
+COPY solver.bin ./solver.bin
 COPY build/native/nativeCompile/truco ./truco
-RUN chmod +x ./truco && chown -R spring:spring /app
+RUN chmod +x ./truco && chown spring:spring /app ./truco
 
 USER spring:spring
 EXPOSE 8080

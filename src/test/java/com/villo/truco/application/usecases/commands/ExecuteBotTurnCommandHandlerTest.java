@@ -17,29 +17,37 @@ import com.villo.truco.application.ports.in.PlayCardUseCase;
 import com.villo.truco.application.ports.in.RespondEnvidoUseCase;
 import com.villo.truco.application.ports.in.RespondTrucoUseCase;
 import com.villo.truco.domain.model.bot.BotProfile;
+import com.villo.truco.domain.model.bot.solver.RoundState;
+import com.villo.truco.domain.model.bot.solver.SolverBook;
+import com.villo.truco.domain.model.bot.solver.SolverDecisionEngine;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.model.match.Match;
+import com.villo.truco.domain.model.match.valueobjects.EnvidoCall;
 import com.villo.truco.domain.model.match.valueobjects.MatchRules;
 import com.villo.truco.domain.ports.MatchQueryRepository;
 import com.villo.truco.domain.shared.pagination.CursorPageQuery;
 import com.villo.truco.domain.shared.pagination.CursorPageResult;
-import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.MatchId;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
+import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ExecuteBotTurnCommandHandlerTest {
 
-  private static BotRegistry registryWith(final PlayerId botPlayerId) {
+  private static BotRegistry registryWith(final PlayerId botPlayerId, final int solverShare) {
 
-    final var profile = new BotProfile(botPlayerId, "bot", new BotPersonality(50, 50, 50, 50, 50));
+    final var profile = new BotProfile(botPlayerId, "bot", new BotPersonality(50, 50, 50, 50, 50),
+        new SolverShare(solverShare));
 
     return new BotRegistry() {
       @Override
@@ -237,9 +245,11 @@ class ExecuteBotTurnCommandHandlerTest {
       return command.matchId();
     };
 
-    final var handler = new ExecuteBotTurnCommandHandler(registryWith(botPlayer),
+    final var handler = new ExecuteBotTurnCommandHandler(registryWith(botPlayer, 0),
         repositoryWith(match), playCardUseCase, callTrucoUseCase, respondTrucoUseCase,
-        callEnvidoUseCase, respondEnvidoUseCase, foldUseCase, new MatchEnvidoScoring());
+        callEnvidoUseCase, respondEnvidoUseCase, foldUseCase, new MatchEnvidoScoring(),
+        new SolverDecisionEngine((mano, pie, state) -> Optional.empty(), new Random(1)),
+        new Random(1));
 
     handler.handle(new ExecuteBotTurnCommand(match.getId(), botPlayer));
 
@@ -281,14 +291,103 @@ class ExecuteBotTurnCommandHandlerTest {
       return command.matchId();
     };
 
-    final var handler = new ExecuteBotTurnCommandHandler(registryWith(botPlayer),
+    final var handler = new ExecuteBotTurnCommandHandler(registryWith(botPlayer, 0),
         repositoryWith(match), playCardUseCase, callTrucoUseCase, respondTrucoUseCase,
-        callEnvidoUseCase, respondEnvidoUseCase, foldUseCase, new MatchEnvidoScoring());
+        callEnvidoUseCase, respondEnvidoUseCase, foldUseCase, new MatchEnvidoScoring(),
+        new SolverDecisionEngine((mano, pie, state) -> Optional.empty(), new Random(1)),
+        new Random(1));
 
     handler.handle(new ExecuteBotTurnCommand(match.getId(), botPlayer));
 
     assertThat(dispatchedCommands).singleElement().isInstanceOf(FoldCommand.class);
     assertDispatchedFor(dispatchedCommands.getFirst(), match.getId(), botPlayer);
+  }
+
+  private static Object dispatchedWith(final int solverShare, final SolverBook book,
+      final Match match, final PlayerId botPlayer) {
+
+    final var dispatched = new ArrayList<>();
+    final var handler = new ExecuteBotTurnCommandHandler(registryWith(botPlayer, solverShare),
+        repositoryWith(match), command -> {
+      dispatched.add(command);
+      return command.matchId();
+    }, command -> {
+      dispatched.add(command);
+      return command.matchId();
+    }, command -> {
+      dispatched.add(command);
+      return command.matchId();
+    }, command -> {
+      dispatched.add(command);
+      return command.matchId();
+    }, command -> {
+      dispatched.add(command);
+      return null;
+    }, command -> {
+      dispatched.add(command);
+      return command.matchId();
+    }, new MatchEnvidoScoring(), new SolverDecisionEngine(book, new Random(1)), new Random(1));
+
+    handler.handle(new ExecuteBotTurnCommand(match.getId(), botPlayer));
+
+    assertThat(dispatched).hasSize(1);
+    return dispatched.getFirst();
+  }
+
+  private static Match freshMatch(final PlayerId one, final PlayerId two) {
+
+    final var match = Match.createReady(one, two,
+        MatchRules.fromSetsToPlay(SetsToPlay.of(5), true));
+    match.startMatch(one);
+    match.startMatch(two);
+    return match;
+  }
+
+  /** Un libro que siempre elige esa acción. */
+  private static SolverBook always(final int action) {
+
+    return (mano, pie, state) -> Optional.of(
+        Arrays.stream(state.legalActions()).mapToDouble(legal -> legal == action ? 1 : 0)
+            .toArray());
+  }
+
+  @Test
+  @DisplayName("con el solver al 100 % hace lo que dice el libro; al 0 % ni lo consulta")
+  void solverShareDecidesWhoPlays() {
+
+    final var match = freshMatch(PlayerId.generate(), PlayerId.generate());
+    final var bot = match.getCurrentTurn();
+
+    assertThat(dispatchedWith(100, always(RoundState.FALTA_ENVIDO), match, bot)).isInstanceOfSatisfying(
+        CallEnvidoCommand.class,
+        command -> assertThat(command.call()).isEqualTo(EnvidoCall.FALTA_ENVIDO));
+    assertThat(dispatchedWith(100, always(RoundState.CALL_TRUCO), match, bot)).isInstanceOf(
+        CallTrucoCommand.class);
+    dispatchedWith(0, (mano, pie, state) -> {
+      throw new AssertionError("no debía consultar el libro");
+    }, match, bot);
+  }
+
+  @Test
+  @DisplayName("si el libro no tiene la situación, decide el bot de siempre")
+  void fallsBackToTheUsualBot() {
+
+    final var match = freshMatch(PlayerId.generate(), PlayerId.generate());
+
+    assertThat(dispatchedWith(100, (mano, pie, state) -> Optional.empty(), match,
+        match.getCurrentTurn())).isNotNull();
+  }
+
+  @Test
+  @DisplayName("con el solver, una victoria segura va antes que el libro")
+  void certainWinBeatsTheBook() {
+
+    final var bot = PlayerId.generate();
+    final var match = matchReadyForWinningFold(bot, PlayerId.generate());
+
+    assertThat(dispatchedWith(100, (mano, pie, state) -> {
+      throw new AssertionError("no debía consultar el libro");
+    }, match, bot)).isInstanceOf(FoldCommand.class);
   }
 
 }

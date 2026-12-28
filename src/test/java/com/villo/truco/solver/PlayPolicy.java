@@ -1,5 +1,7 @@
 package com.villo.truco.solver;
 
+import com.villo.truco.domain.model.bot.solver.Cards;
+import com.villo.truco.domain.model.bot.solver.RoundState;
 import java.util.List;
 import java.util.SplittableRandom;
 

@@ -3,6 +3,9 @@ package com.villo.truco.solver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.villo.truco.domain.model.bot.solver.Cards;
+import com.villo.truco.domain.model.bot.solver.RoundState;
+import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -16,9 +19,12 @@ class PlayTableTest {
 
   private static final double[][] EVEN = {{.5, .5, .5}, {.5, .5, .5}, {.5, .5, .5}};
 
+  private static final UsualBot BOT = new UsualBot(new BotPersonality(50, 50, 50, 50, 50));
+
   private static PlayTable table(final PlayPolicy.Source source, final long seed) {
 
-    return new PlayTable(new PlayPolicy(source, EVEN), new SplittableRandom(seed), 0, 0);
+    return new PlayTable(new PlayPolicy(source, EVEN), BOT,
+        new SplittableRandom(seed), 100);
   }
 
   private static double[] uniform(final RoundState state) {
@@ -66,7 +72,7 @@ class PlayTableTest {
       }
     }
     assertThat(inProgress).isGreaterThan(2_000);
-    assertThat(table.gamesWonByHuman() + table.gamesWonBySolver()).isGreaterThan(300);
+    assertThat(table.setsWonByHuman() + table.setsWonBySolver()).isGreaterThan(300);
   }
 
   @Test
@@ -117,11 +123,45 @@ class PlayTableTest {
   }
 
   @Test
-  @DisplayName("descarta las jugadas de menos del 3 % y reparte su peso")
-  void dropsRareActions() {
+  @DisplayName("cambiar de nivel arranca otro set, y en el nivel 0 decide siempre el bot de siempre")
+  void changesLevel() {
 
-    assertThat(PlayTable.dropRare(new double[] {0.01, 0.495, 0.495})).containsExactly(0, 0.5, 0.5);
-    assertThat(PlayTable.dropRare(null)).isNull();
+    final var table = table((mano, pie, state) -> uniform(state), 11);
+    table.nextRound();
+    final var random = new SplittableRandom(12);
+
+    assertThat(table.startSet(0, 4, 7).getFirst()).contains("\"nivel\":0",
+        "\"puntos\":{\"vos\":0,\"solver\":0}", "\"sets\":{\"vos\":4,\"solver\":7}");
+    int byTheBot = 0;
+    for (int round = 0; round < 3_000; round++) {
+      while (table.roundInProgress()) {
+        final int[] actions = table.humanActions();
+        table.play(actions[random.nextInt(actions.length)]);
+      }
+      byTheBot += table.lastView().contains("\"origen\":\"bot\"") ? 1 : 0;
+      assertThat(table.lastView()).doesNotContain("\"origen\":\"calculada\"");
+      table.nextRound();
+    }
+    assertThat(byTheBot).isGreaterThan(1_500);
+    assertThatThrownBy(() -> table.startSet(101, 0, 0)).isInstanceOf(
+        IllegalArgumentException.class);
+  }
+
+  @Test
+  @DisplayName("si puede ganar el set en el acto, lo gana, diga lo que diga el libro")
+  void takesCertainWins() {
+
+    final var state = new RoundState(new int[] {13, 15, 24}, new int[] {0, 26, 37}, 2, 2);
+    for (final int action : new int[] {13, 26, 0}) {
+      state.apply(action);
+    }
+
+    assertThat(state.gameWinner()).isEqualTo(1);
+    final var before = new RoundState(new int[] {13, 15, 24}, new int[] {0, 26, 37}, 2, 2);
+    before.apply(13);
+    before.apply(26);
+    assertThat(before.winsForSure(0)).isTrue();
+    assertThat(before.winsForSure(37)).isFalse();
   }
 
 }

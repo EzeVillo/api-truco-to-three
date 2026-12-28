@@ -8,6 +8,7 @@ import com.villo.truco.application.ports.RevealedBotIdsProvider;
 import com.villo.truco.application.queries.GetBotsQuery;
 import com.villo.truco.domain.model.bot.BotProfile;
 import com.villo.truco.domain.model.bot.valueobjects.BotPersonality;
+import com.villo.truco.domain.model.bot.valueobjects.SolverShare;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.infrastructure.bot.InMemoryBotRegistry;
 import java.util.List;
@@ -31,7 +32,8 @@ class GetBotsQueryHandlerTest {
 
   private static BotProfile botProfile(final PlayerId playerId, final String name) {
 
-    return new BotProfile(playerId, name, new BotPersonality(50, 50, 50, 50, 50));
+    return new BotProfile(playerId, name, new BotPersonality(50, 50, 50, 50, 50),
+        new SolverShare(0));
   }
 
   @Test
