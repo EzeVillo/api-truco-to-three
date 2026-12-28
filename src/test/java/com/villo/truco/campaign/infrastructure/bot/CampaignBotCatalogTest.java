@@ -2,6 +2,7 @@ package com.villo.truco.campaign.infrastructure.bot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.villo.truco.campaign.domain.model.CampaignBot;
 import com.villo.truco.domain.model.bot.BotProfile;
 import java.util.Comparator;
 import org.junit.jupiter.api.DisplayName;
@@ -58,6 +59,16 @@ class CampaignBotCatalogTest {
     assertThat(shares.getFirst()).isEqualTo(100);
     assertThat(shares.getLast()).isZero();
     assertThat(shares).isSortedAccordingTo(Comparator.reverseOrder());
+  }
+
+  @Test
+  @DisplayName("el puesto 1 es Ezequiel Villordo y ningún otro bot repite nombre")
+  void topBotIsEzequielVillordo() {
+
+    final var names = catalog.ladder().bots().stream().map(CampaignBot::displayName).toList();
+
+    assertThat(names.getFirst()).isEqualTo("Ezequiel Villordo");
+    assertThat(names).doesNotHaveDuplicates();
   }
 
 }

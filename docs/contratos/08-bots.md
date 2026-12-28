@@ -30,7 +30,7 @@ formato de bot. Un bot de campaña nunca aparece en `casual`.
     },
     {
       "botId": "00000000-0000-0000-0000-000000000005",
-      "name": "El Equilibrado",
+      "name": "El Nash de Espadas",
       "personality": {
         "mentiroso": 50,
         "pescador": 50,

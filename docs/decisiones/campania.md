@@ -43,7 +43,8 @@ logro de ganarle a todos.
 
 **Catálogo:** `CampaignBotCatalog` (determinista, IDs `c0000000-...-NNN`, personalidad escalada por
 franja y porcentaje de solver creciente hacia el #1, ver [`bot-solver.md`](bot-solver.md)) implementa `CampaignLadderProvider` y registra los bots en el `BotRegistry` vía
-`CampaignBotCatalogInitializer`.
+`CampaignBotCatalogInitializer`. El #1 se llama Ezequiel Villordo, como el
+creador del juego; los otros 99 nombres salen de combinar nombre y apellido.
 
 **Endpoints:** `GET /api/campaign` (ranking + progreso) y `POST /api/campaign/challenges` (body
 opcional `botId`, solo válido tras el #1). Tabla Flyway `V19__create_campaign_tables.sql`

@@ -37,7 +37,7 @@ public final class BotCatalogInitializer implements ApplicationRunner {
             new BotPersonality(15, 50, 20, 40, 85), new SolverShare(70)));
 
     this.botRegistry.register(
-        new BotProfile(PlayerId.of("00000000-0000-0000-0000-000000000005"), "El Equilibrado",
+        new BotProfile(PlayerId.of("00000000-0000-0000-0000-000000000005"), "El Nash de Espadas",
             new BotPersonality(50, 50, 50, 50, 50), new SolverShare(100)));
   }
 

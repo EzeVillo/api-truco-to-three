@@ -18,6 +18,7 @@ public final class CampaignBotCatalog implements CampaignLadderProvider {
   private static final int TOTAL_BOTS = 100;
   private static final int TOP_POSITION_POINTS = 43_200;
   private static final long NAME_SHUFFLE_SEED = 20_260_611L;
+  private static final String TOP_BOT_NAME = "Ezequiel Villordo";
   private static final String BOT_ID_FORMAT = "c0000000-0000-0000-0000-%012d";
 
   private static final List<String> FIRST_NAMES = List.of("Cacho", "Tito", "Rulo", "Negra", "Beto",
@@ -52,6 +53,7 @@ public final class CampaignBotCatalog implements CampaignLadderProvider {
       }
     }
     Collections.shuffle(names, new Random(NAME_SHUFFLE_SEED));
+    names.set(0, TOP_BOT_NAME);
     return names;
   }
 

@@ -44,7 +44,7 @@ acciones disponibles y juega el bot de siempre; desde la ronda siguiente entra e
 - **Campaña**: `100 × √((100 − puesto) / 99)`. El puesto 100 es el bot de siempre y el 1 es el solver
   puro. La raíz compensa que las primeras decisiones del solver cambian poco el resultado y las
   últimas mucho: así la dificultad sube pareja puesto a puesto.
-- **Casuales**: El Equilibrado 100 %, El Temerario 50 % y los demás 70 %. Con más que eso las
+- **Casuales**: El Nash de Espadas (por el equilibrio de Nash y el as de espadas) 100 %, El Temerario 50 % y los demás 70 %. Con más que eso las
   personalidades dejan de notarse.
 
 Partidas al mejor de 5 que cada bot le gana al solver puro (simuladas el 2026-12-28, ±1,1 puntos):
