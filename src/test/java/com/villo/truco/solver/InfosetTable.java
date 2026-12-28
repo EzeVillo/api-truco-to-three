@@ -30,6 +30,9 @@ final class InfosetTable {
   private float[][] chunks = new float[16][];
   private long next;
 
+  /** Primer bloque libre por cantidad de acciones (+1; 0 = ninguno); cada uno apunta al siguiente. */
+  private final int[] freeBlocks = new int[16];
+
   InfosetTable(final int maxNodes) {
 
     this.maxNodes = maxNodes;
@@ -70,7 +73,7 @@ final class InfosetTable {
       this.grow();
       index = this.probe(this.keys, this.blocks, key);
     }
-    final long slot = this.allocate(HEADER + 2 * actions);
+    final long slot = this.recycleOrAllocate(actions);
     this.chunk(slot)[offset(slot)] = actions;
     this.keys[index] = key;
     this.blocks[index] = (int) (slot / 2) + 1;
@@ -143,6 +146,20 @@ final class InfosetTable {
     }
   }
 
+  private long recycleOrAllocate(final int actions) {
+
+    final int free = this.freeBlocks[actions];
+    if (free == 0) {
+      return this.allocate(HEADER + 2 * actions);
+    }
+    final long slot = (free - 1L) * 2;
+    final float[] chunk = this.chunk(slot);
+    final int base = offset(slot);
+    this.freeBlocks[actions] = Float.floatToRawIntBits(chunk[base + 1]);
+    Arrays.fill(chunk, base, base + HEADER + 2 * actions, 0);
+    return slot;
+  }
+
   private long allocate(final int floats) {
 
     if (offset(this.next) + floats > USABLE) {
@@ -170,9 +187,71 @@ final class InfosetTable {
     return (int) (slot & (CHUNK - 1));
   }
 
+  double regret(final long slot, final int action) {
+
+    return this.chunk(slot)[offset(slot) + HEADER + action];
+  }
+
+  boolean nearlyFull() {
+
+    return this.size >= this.maxNodes * 0.98;
+  }
+
+  /**
+   * Borra los infosets con menos de {@code minVisits} visitas y recicla su lugar. No llamar durante
+   * un recorrido: invalida posiciones en uso.
+   */
+  int evictBelow(final int minVisits) {
+
+    final int before = this.size;
+    for (int i = 0; i < this.keys.length; i++) {
+      while (this.blocks[i] != 0) {
+        final long slot = (this.blocks[i] - 1L) * 2;
+        final float[] chunk = this.chunk(slot);
+        final int base = offset(slot);
+        if (Float.floatToRawIntBits(chunk[base + 1]) >= minVisits) {
+          break;
+        }
+        final int actions = (int) chunk[base];
+        chunk[base + 1] = Float.intBitsToFloat(this.freeBlocks[actions]);
+        this.freeBlocks[actions] = this.blocks[i];
+        this.removeAt(i);
+        this.size--;
+      }
+    }
+    return before - this.size;
+  }
+
+  /** Borrado con corrimiento hacia atrás: mantiene contiguas las cadenas de sondeo. */
+  private void removeAt(final int index) {
+
+    int hole = index;
+    int next = index;
+    while (true) {
+      next = next + 1 == this.keys.length ? 0 : next + 1;
+      if (this.blocks[next] == 0) {
+        break;
+      }
+      final int home = home(this.keys[next], this.keys.length);
+      final boolean stays = hole <= next ? hole < home && home <= next
+          : hole < home || home <= next;
+      if (!stays) {
+        this.keys[hole] = this.keys[next];
+        this.blocks[hole] = this.blocks[next];
+        hole = next;
+      }
+    }
+    this.blocks[hole] = 0;
+  }
+
+  private static int home(final long key, final int length) {
+
+    return (int) Math.multiplyHigh(key >>> 1, (long) length << 1);
+  }
+
   private int probe(final long[] table, final int[] used, final long key) {
 
-    int index = (int) Math.multiplyHigh(key >>> 1, (long) table.length << 1);
+    int index = home(key, table.length);
     while (used[index] != 0 && table[index] != key) {
       index = index + 1 == table.length ? 0 : index + 1;
     }

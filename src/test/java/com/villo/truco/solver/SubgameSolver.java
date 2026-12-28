@@ -16,7 +16,20 @@ final class SubgameSolver {
   /** V[a][b] = prob. de que el mano de la round gane el game arrancando en (a, b). */
   private final double[][] valueTable;
 
+  /**
+   * Poda por arrepentimiento (Brown y Sandholm): una acción que la estrategia actual no juega y cuyo
+   * regret acumulado es menor a este umbral se saltea el 95 % de las veces. El 5 % restante permite
+   * recuperarla si deja de ser mala. Evita crear casilleros debajo de jugadas que nadie elegiría.
+   */
+  private static final double PRUNE_BELOW = -5;
+  private static final double PRUNE_PROBABILITY = 0.95;
+
   private final InfosetTable table;
+
+  /** Iteraciones hechas: pondera el promedio y sigue de largo entre llamadas a {@link #run}. */
+  private int iterationsDone = 0;
+  /** Visitas que necesita un infoset para sobrevivir a la próxima limpieza. */
+  private int minVisitsToKeep = 1;
   private final SplittableRandom rng;
   private final int[] deck = new int[Cards.DECK_SIZE];
 
@@ -27,8 +40,6 @@ final class SubgameSolver {
     this.scorePie = scorePie;
     this.valueTable = valueTable;
     this.rng = new SplittableRandom(seed);
-    // Alcanzado el tope, los infosets nuevos se juegan uniforme (sin aprender) y los existentes se
-    // siguen refinando.
     this.table = new InfosetTable(maxNodes);
     for (int i = 0; i < Cards.DECK_SIZE; i++) {
       this.deck[i] = i;
@@ -37,9 +48,26 @@ final class SubgameSolver {
 
   void run(final int iterations) {
 
-    for (int t = 1; t <= iterations; t++) {
+    for (int i = 0; i < iterations; i++) {
+      if (this.table.nearlyFull()) {
+        this.makeRoom();
+      }
+      final int t = ++this.iterationsDone;
       this.traverse(this.dealRound(), 0, t);
       this.traverse(this.dealRound(), 1, t);
+    }
+  }
+
+  /**
+   * Recicla los infosets sin visitas: su dueño nunca llegó ahí jugando su propia estrategia, así que
+   * su promedio es uniforme y borrarlos no cambia la política. Si con eso no alcanza, la próxima vez
+   * exige una visita más, y ahí sí se pierden situaciones muy raras.
+   */
+  private void makeRoom() {
+
+    final int evicted = this.table.evictBelow(this.minVisitsToKeep);
+    if (evicted < this.table.size() / 10) {
+      this.minVisitsToKeep++;
     }
   }
 
@@ -178,14 +206,22 @@ final class SubgameSolver {
       this.table.currentStrategy(slot, strategy);
       final var utilities = new double[n];
       double expected = 0;
+      final boolean pruning = this.rng.nextDouble() < PRUNE_PROBABILITY;
+      final var skipped = new boolean[n];
       for (int a = 0; a < n; a++) {
+        if (pruning && strategy[a] == 0 && this.table.regret(slot, a) < PRUNE_BELOW) {
+          skipped[a] = true;
+          continue;
+        }
         final var child = state.copy();
         child.apply(actions[a]);
         utilities[a] = this.traverse(child, traverser, iteration);
         expected += strategy[a] * utilities[a];
       }
       for (int a = 0; a < n; a++) {
-        this.table.addRegret(slot, a, utilities[a] - expected);
+        if (!skipped[a]) {
+          this.table.addRegret(slot, a, utilities[a] - expected);
+        }
       }
       return expected;
     }
