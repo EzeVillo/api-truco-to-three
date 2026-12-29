@@ -1,6 +1,7 @@
 package com.villo.truco.application.usecases.queries;
 
 import com.villo.truco.application.dto.CupBoutDTO;
+import com.villo.truco.application.dto.CupParticipantDTO;
 import com.villo.truco.application.dto.CupRoundDTO;
 import com.villo.truco.application.dto.CupStateDTO;
 import com.villo.truco.application.ports.PublicActorResolver;
@@ -10,6 +11,7 @@ import com.villo.truco.application.timeout.CupTimeoutPhasePolicy;
 import com.villo.truco.application.timeout.TimeoutPhase;
 import com.villo.truco.application.usecases.commands.CupResolver;
 import com.villo.truco.domain.model.cup.Cup;
+import com.villo.truco.domain.model.cup.valueobjects.CupStatus;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import java.util.Map;
 import java.util.Objects;
@@ -64,6 +66,10 @@ public final class GetCupStateQueryHandler implements GetCupStateUseCase {
     cup.validatePlayerInCup(query.requestingPlayer());
 
     final var actorNames = this.publicActorResolver.resolveAll(Set.copyOf(cup.getParticipants()));
+    final var host = actorNames.get(cup.getCreator());
+    final var participants = cup.getParticipants().stream().map(
+        player -> new CupParticipantDTO(actorNames.get(player),
+            player.equals(cup.getCreator()))).toList();
     final var champion = displayNameOf(actorNames, cup.getChampion());
 
     final var allRounds = cup.getRounds();
@@ -81,8 +87,13 @@ public final class GetCupStateQueryHandler implements GetCupStateUseCase {
           bouts);
     }).toList();
 
-    return new CupStateDTO(cup.getId().value().toString(), cup.getStatus().name(), rounds, champion,
-        cup.getVisibility().name(), cup.getJoinCode().value(), this.lobbyDeadlineOf(cup));
+    final var canStart = cup.getCreator().equals(query.requestingPlayer())
+        && cup.getStatus() == CupStatus.WAITING_FOR_START;
+
+    return new CupStateDTO(cup.getId().value().toString(), cup.getStatus().name(), host,
+        cup.getNumberOfPlayers(), cup.getParticipants().size(), canStart, participants, rounds,
+        champion, cup.getVisibility().name(), cup.getJoinCode().value(),
+        this.lobbyDeadlineOf(cup));
   }
 
 }

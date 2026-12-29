@@ -2,7 +2,10 @@ package com.villo.truco.application.usecases.queries;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.villo.truco.application.dto.CupParticipantDTO;
 import com.villo.truco.application.queries.GetCupStateQuery;
 import com.villo.truco.application.usecases.commands.CupResolver;
 import com.villo.truco.domain.model.cup.Cup;
@@ -167,6 +170,60 @@ class GetCupStateQueryHandlerTest {
     assertThatThrownBy(
         () -> handler.handle(new GetCupStateQuery(cup.getId(), stranger))).isInstanceOf(
         PlayerNotInCupException.class);
+  }
+
+  @Test
+  @DisplayName("la sala dice quien creo la copa, quienes estan y cuantos faltan")
+  void exposesWaitingRoom() {
+
+    final var owner = PlayerId.generate();
+    final var guest = PlayerId.generate();
+    final var cup = Cup.create(owner, 4, SetsToPlay.of(3), Visibility.PRIVATE);
+    cup.join(guest);
+
+    final var state = handlerFor(cup).handle(new GetCupStateQuery(cup.getId(), guest));
+
+    assertThat(state.totalSlots()).isEqualTo(4);
+    assertThat(state.occupiedSlots()).isEqualTo(2);
+    assertThat(state.canStart()).isFalse();
+    assertThat(state.participants()).extracting(CupParticipantDTO::creator)
+        .containsExactly(true, false);
+    assertThat(state.host()).isEqualTo(state.participants().getFirst().player());
+    assertThat(state.rounds()).isEmpty();
+  }
+
+  @Test
+  @DisplayName("con el cupo completo solo el creador puede iniciarla")
+  void onlyCreatorCanStart() {
+
+    final var owner = PlayerId.generate();
+    final var guest = PlayerId.generate();
+    final var cup = Cup.create(owner, 4, SetsToPlay.of(3), Visibility.PRIVATE);
+
+    assertThat(handlerFor(cup).handle(new GetCupStateQuery(cup.getId(), owner)).canStart())
+        .isFalse();
+
+    cup.join(guest);
+    cup.join(PlayerId.generate());
+    cup.join(PlayerId.generate());
+
+    assertThat(handlerFor(cup).handle(new GetCupStateQuery(cup.getId(), owner)).canStart())
+        .isTrue();
+    assertThat(handlerFor(cup).handle(new GetCupStateQuery(cup.getId(), guest)).canStart())
+        .isFalse();
+
+    cup.start(owner);
+
+    assertThat(handlerFor(cup).handle(new GetCupStateQuery(cup.getId(), owner)).canStart())
+        .isFalse();
+  }
+
+  private static GetCupStateQueryHandler handlerFor(final Cup cup) {
+
+    final var repository = mock(CupQueryRepository.class);
+    when(repository.findById(cup.getId())).thenReturn(Optional.of(cup));
+    return new GetCupStateQueryHandler(new CupResolver(repository),
+        TestPublicActorResolver.guestStyle(), 600_000L);
   }
 
 }
