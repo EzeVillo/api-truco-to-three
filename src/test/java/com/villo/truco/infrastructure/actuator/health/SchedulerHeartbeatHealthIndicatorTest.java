@@ -6,11 +6,14 @@ import static org.mockito.Mockito.when;
 
 import com.villo.truco.infrastructure.scheduler.SpringTimeoutScheduler;
 import com.villo.truco.infrastructure.scheduler.TimeoutReconciliationRunner;
+import java.io.IOException;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.health.contributor.Status;
+import org.springframework.core.io.FileSystemResource;
 
 @DisplayName("SchedulerHeartbeatHealthIndicator — estado UP/DOWN")
 class SchedulerHeartbeatHealthIndicatorTest {
@@ -75,6 +78,20 @@ class SchedulerHeartbeatHealthIndicatorTest {
     final var health = indicator.health();
 
     assertThat(health.getStatus()).isNotEqualTo(Status.UP);
+  }
+
+  @Test
+  @DisplayName("La antigüedad máxima configurada supera el intervalo entre reconciliaciones")
+  void configuredMaxAgeExceedsSafetyNetInterval() throws IOException {
+
+    final var properties = new YamlPropertySourceLoader().load("application",
+        new FileSystemResource("src/main/resources/application.yaml")).getFirst();
+
+    final var maxAge = (Integer) properties.getProperty(
+        "truco.observability.scheduler-heartbeat-max-age-ms");
+    final var interval = (Integer) properties.getProperty("truco.timeout.safety-net-interval");
+
+    assertThat(maxAge).isGreaterThan(interval);
   }
 
 }

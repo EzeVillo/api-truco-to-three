@@ -19,7 +19,7 @@ truco:
     max-retries: 3
     delay-ms: 0
   observability:
-    scheduler-heartbeat-max-age-ms: 180000
+    scheduler-heartbeat-max-age-ms: 360000
 
 management:
   endpoints:

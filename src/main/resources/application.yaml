@@ -35,7 +35,7 @@ truco:
       pool-size: 4
     safety-net-interval: 300000
   observability:
-    scheduler-heartbeat-max-age-ms: 180000
+    scheduler-heartbeat-max-age-ms: 360000
   social:
     friendship:
       max-friends: 10
