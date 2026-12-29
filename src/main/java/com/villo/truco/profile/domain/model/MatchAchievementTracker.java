@@ -288,6 +288,17 @@ public final class MatchAchievementTracker extends AggregateBase<MatchId> {
     return this.scorePlayerTwo;
   }
 
+  /**
+   * El envido se resuelve en la primera mano, antes de responder un truco o irse al mazo. Si ya pasó
+   * algo de eso, el puntaje cambió por el cierre de la ronda y no por el envido.
+   */
+  public boolean isScoreChangedByEnvido() {
+
+    return this.lastUpdateType == UpdateType.SCORE_CHANGED && this.lastEnvidoResponse != null
+        && this.playedHandsInRound == 0 && this.lastTrucoResponse == null
+        && this.lastFoldedSeat == null;
+  }
+
   public int getCardsPlayedInRound() {
 
     return this.cardsPlayedInRound;

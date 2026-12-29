@@ -85,16 +85,16 @@ public final class AchievementPolicy {
       }
 
       final var calls = tracker.getEnvidoCallsInRound();
-      if (tracker.getLastEnvidoResponse() == EnvidoResponse.QUIERO
+      if (tracker.isScoreChangedByEnvido()
+          && tracker.getLastEnvidoResponse() == EnvidoResponse.QUIERO
           && tracker.getLastEnvidoWinnerSeat() != null
           && winnerSeat == tracker.getLastEnvidoWinnerSeat()) {
 
         if (winnerPreviousScore == 2 && loserPreviousScore == 2
             && winnerSeat == tracker.getManoSeat() && tracker.getLastEnvidoPointsMano() != null
-            && tracker.getLastEnvidoPointsMano() == 33 && tracker.getLastEnvidoPointsPie() != null
-            && tracker.getLastEnvidoPointsPie() == 33 && calls.contains(EnvidoCall.FALTA_ENVIDO)) {
+            && tracker.getLastEnvidoPointsMano() == 33 && calls.contains(EnvidoCall.FALTA_ENVIDO)) {
           decisions.add(new AchievementUnlockDecision(winner,
-              AchievementCode.WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2));
+              AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2));
         }
 
         if (winnerPreviousScore == 0 && loserPreviousScore == 0 && calls.size() == 1 && (
@@ -117,17 +117,16 @@ public final class AchievementPolicy {
     }
 
     final var calls = tracker.getEnvidoCallsInRound();
-    if (bustedSeat == tracker.getManoSeat()
+    if (tracker.isScoreChangedByEnvido() && bustedSeat == tracker.getManoSeat()
         && tracker.getLastEnvidoResponse() == EnvidoResponse.QUIERO
         && bustedSeat == tracker.getLastEnvidoWinnerSeat()
         && tracker.previousScoreFor(bustedSeat) == 2
         && tracker.previousScoreFor(tracker.opposite(bustedSeat)) == 2
-        && tracker.getLastEnvidoPointsMano() != null && tracker.getLastEnvidoPointsMano() == 0
         && tracker.getLastEnvidoPointsPie() != null && tracker.getLastEnvidoPointsPie() == 0
         && !calls.contains(EnvidoCall.FALTA_ENVIDO)) {
       decisions.add(
           new AchievementUnlockDecision(tracker.resolvePlayer(tracker.opposite(bustedSeat)),
-              AchievementCode.WIN_SET_AS_PIE_MANO_BUSTS_ON_ENVIDO_WITH_0_0_AT_2_2));
+              AchievementCode.WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2));
     }
 
     if (tracker.getLastTrucoResponderSeat() == null) {

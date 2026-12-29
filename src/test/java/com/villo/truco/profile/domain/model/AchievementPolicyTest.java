@@ -22,45 +22,45 @@ class AchievementPolicyTest {
   private final AchievementPolicy policy = new AchievementPolicy();
 
   @Test
-  @DisplayName("desbloquea WIN_SET_AS_PIE_MANO_BUSTS_ON_ENVIDO_WITH_0_0_AT_2_2")
+  @DisplayName("desbloquea WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2")
   void unlocksWinMatchAsPieManoOBustsOnEnvidoAt2_2() {
 
     final var tracker = this.newTracker();
     tracker.onScoreChanged(2, 2);
     tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
     tracker.onEnvidoCalled(EnvidoCall.ENVIDO);
-    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 0, 0);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 27, 0);
     tracker.onScoreChanged(4, 2);
 
     final var decisions = this.policy.decideUnlocks(tracker);
 
     assertThat(decisions).contains(
         new AchievementUnlockDecision(tracker.getPlayerTwo(),
-            AchievementCode.WIN_SET_AS_PIE_MANO_BUSTS_ON_ENVIDO_WITH_0_0_AT_2_2));
+            AchievementCode.WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2));
     assertThat(decisions).doesNotContain(
         new AchievementUnlockDecision(tracker.getPlayerOne(),
-            AchievementCode.WIN_SET_AS_PIE_MANO_BUSTS_ON_ENVIDO_WITH_0_0_AT_2_2));
+            AchievementCode.WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2));
   }
 
   @Test
-  @DisplayName("desbloquea WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2")
+  @DisplayName("desbloquea WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2")
   void unlocksWinMatchAsManoViaFaltaEnvidoWith33At2_2() {
 
     final var tracker = this.newTracker();
     tracker.onScoreChanged(2, 2);
     tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
     tracker.onEnvidoCalled(EnvidoCall.FALTA_ENVIDO);
-    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 33, 33);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 33, 20);
     tracker.onScoreChanged(3, 2);
 
     final var decisions = this.policy.decideUnlocks(tracker);
 
     assertThat(decisions).contains(
         new AchievementUnlockDecision(tracker.getPlayerOne(),
-            AchievementCode.WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2));
+            AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2));
     assertThat(decisions).doesNotContain(
         new AchievementUnlockDecision(tracker.getPlayerTwo(),
-            AchievementCode.WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2));
+            AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2));
   }
 
   @Test
@@ -238,17 +238,103 @@ class AchievementPolicyTest {
   }
 
   @Test
-  @DisplayName("33 vs 32 no desbloquea WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2")
-  void manoWith33PieWith32DoesNotUnlockFaltaEnvidoAt2_2() {
+  @DisplayName("mano con 32 no desbloquea WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2")
+  void manoWith32DoesNotUnlockFaltaEnvidoAt2_2() {
 
     final var tracker = this.newTracker();
     tracker.onScoreChanged(2, 2);
     tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
     tracker.onEnvidoCalled(EnvidoCall.FALTA_ENVIDO);
-    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 33, 32);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 32, 20);
+    tracker.onScoreChanged(3, 2);
 
     assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
-        == AchievementCode.WIN_SET_AS_MANO_VIA_FALTA_ENVIDO_WITH_33_33_AT_2_2);
+        == AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2);
+  }
+
+  @Test
+  @DisplayName("pie con 33 no desbloquea WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2")
+  void pieWith33DoesNotUnlockManoAchievement() {
+
+    final var tracker = this.newTracker();
+    tracker.onScoreChanged(2, 2);
+    tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
+    tracker.onEnvidoCalled(EnvidoCall.FALTA_ENVIDO);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_TWO, 20, 33);
+    tracker.onScoreChanged(2, 3);
+
+    assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
+        == AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2);
+  }
+
+  @Test
+  @DisplayName("no desbloquea WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2 si la falta dejó el set 2-2 y se ganó por cartas")
+  void winningSetByCardsAfterFaltaEnvidoDoesNotUnlock() {
+
+    final var tracker = this.newTracker();
+    tracker.onScoreChanged(1, 2);
+    tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
+    tracker.onEnvidoCalled(EnvidoCall.FALTA_ENVIDO);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 33, 20);
+    tracker.onScoreChanged(2, 2);
+    tracker.onHandResolved(null, null, PlayerSeat.PLAYER_ONE);
+    tracker.onHandResolved(null, null, PlayerSeat.PLAYER_ONE);
+    tracker.onScoreChanged(3, 2);
+
+    assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
+        == AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2);
+  }
+
+  @Test
+  @DisplayName("no desbloquea WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2 si la falta dejó el set 2-2 y el rival se fue al mazo")
+  void winningSetByRivalFoldAfterFaltaEnvidoDoesNotUnlock() {
+
+    final var tracker = this.newTracker();
+    tracker.onScoreChanged(1, 2);
+    tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
+    tracker.onEnvidoCalled(EnvidoCall.FALTA_ENVIDO);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 33, 20);
+    tracker.onScoreChanged(2, 2);
+    tracker.onFolded(PlayerSeat.PLAYER_TWO);
+    tracker.onScoreChanged(3, 2);
+
+    assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
+        == AchievementCode.WIN_SET_AS_MANO_WITH_33_VIA_FALTA_ENVIDO_AT_2_2);
+  }
+
+  @Test
+  @DisplayName("pie con más de 0 no desbloquea WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2")
+  void pieWithPointsDoesNotUnlockBustAchievement() {
+
+    final var tracker = this.newTracker();
+    tracker.onScoreChanged(2, 2);
+    tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
+    tracker.onEnvidoCalled(EnvidoCall.ENVIDO);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 27, 1);
+    tracker.onScoreChanged(4, 2);
+
+    assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
+        == AchievementCode.WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2);
+  }
+
+  @Test
+  @DisplayName("no desbloquea WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2 si el mano se pasa por el truco y no por el envido")
+  void manoBustingByTrucoAfterEnvidoDoesNotUnlock() {
+
+    final var tracker = this.newTracker();
+    tracker.onScoreChanged(0, 2);
+    tracker.onRoundStarted(PlayerSeat.PLAYER_ONE);
+    tracker.onEnvidoCalled(EnvidoCall.ENVIDO);
+    tracker.onEnvidoResolved(EnvidoResponse.QUIERO, PlayerSeat.PLAYER_ONE, 27, 0);
+    tracker.onScoreChanged(2, 2);
+    tracker.onTrucoCalled(PlayerSeat.PLAYER_ONE);
+    tracker.onTrucoResponded(PlayerSeat.PLAYER_TWO, TrucoResponse.QUIERO, TrucoCall.TRUCO);
+    tracker.onHandResolved(null, null, PlayerSeat.PLAYER_ONE);
+    tracker.onHandResolved(null, null, PlayerSeat.PLAYER_ONE);
+    tracker.onScoreChanged(4, 2);
+
+    assertThat(this.policy.decideUnlocks(tracker)).noneMatch(d -> d.achievementCode()
+        == AchievementCode.WIN_SET_AS_PIE_WITH_0_MANO_BUSTS_ON_ENVIDO_AT_2_2);
   }
 
   @ParameterizedTest(name = "con {0}")
