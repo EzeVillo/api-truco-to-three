@@ -51,7 +51,8 @@ class CompetitionDomainEventTranslatorTest {
     final var matchId = MatchId.generate();
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
-    final var event = new MatchForfeitedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 2, 0);
+    final var event = new MatchForfeitedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 2, 0,
+        true);
 
     translator.handle(event);
 
@@ -60,6 +61,7 @@ class CompetitionDomainEventTranslatorTest {
     assertThat(forfeited.matchId()).isEqualTo(matchId);
     assertThat(forfeited.winnerId()).isEqualTo(p1);
     assertThat(forfeited.loserId()).isEqualTo(p2);
+    assertThat(forfeited.beforeStart()).isTrue();
   }
 
   @Test

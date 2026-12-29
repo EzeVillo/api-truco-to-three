@@ -557,12 +557,13 @@ public final class Match extends AggregateBase<MatchId> {
       throw new InvalidMatchStateException(this.status, MatchStatus.READY);
     }
 
+    final var beforeStart = this.status == MatchStatus.READY;
     final var winningSeat = this.seatOf(winner);
     this.finishAdministrativeWin(winningSeat);
     LOGGER.info("Match forfeited by timeout: matchId={}, winner={}", this.id, winner);
     this.addTransitionalEvent(
         new MatchForfeitedEvent(this.id, this.playerOne, this.playerTwo, winningSeat,
-            this.setsWonPlayerOne, this.setsWonPlayerTwo));
+            this.setsWonPlayerOne, this.setsWonPlayerTwo, beforeStart));
 
     this.refreshActionDeadline();
   }

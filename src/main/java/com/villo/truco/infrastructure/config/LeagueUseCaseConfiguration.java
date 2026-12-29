@@ -136,7 +136,7 @@ public class LeagueUseCaseConfiguration {
   LeagueMatchForfeitedEventHandler leagueMatchForfeitedHandler() {
 
     return new LeagueMatchForfeitedEventHandler(this.leagueQueryRepository,
-        forfeitLeagueCommandHandler());
+        forfeitLeagueCommandHandler(), advanceLeagueCommandHandler());
   }
 
 }

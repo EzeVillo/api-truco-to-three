@@ -168,7 +168,7 @@ class SpectatorCleanupOnMatchEndEventHandlerTest {
 
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
-    this.handler.handle(new MatchForfeitedEvent(this.matchId, p1, p2, PlayerSeat.PLAYER_ONE, 2, 0));
+    this.handler.handle(new MatchForfeitedEvent(this.matchId, p1, p2, PlayerSeat.PLAYER_ONE, 2, 0, false));
 
     assertThat(this.repository.countActiveByMatchId(this.matchId)).isZero();
   }

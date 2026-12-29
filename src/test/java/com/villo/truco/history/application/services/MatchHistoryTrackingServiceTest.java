@@ -70,7 +70,7 @@ class MatchHistoryTrackingServiceTest {
 
     this.service.handle(
         new MatchForfeitedEvent(MatchId.generate(), playerOne, playerTwo, PlayerSeat.PLAYER_TWO, 1,
-            3));
+            3, false));
 
     assertThat(
         this.repository.findByPlayerId(playerTwo).orElseThrow().getEntries().get(0)).satisfies(

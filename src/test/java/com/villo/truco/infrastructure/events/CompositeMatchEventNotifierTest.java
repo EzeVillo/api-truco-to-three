@@ -76,7 +76,7 @@ class CompositeMatchEventNotifierTest {
     final var finished = new MatchFinishedEvent(this.matchId, this.playerOne, this.playerTwo,
         PlayerSeat.PLAYER_ONE, 2, 0);
     final var forfeited = new MatchForfeitedEvent(this.matchId, this.playerOne, this.playerTwo,
-        PlayerSeat.PLAYER_TWO, 1, 0);
+        PlayerSeat.PLAYER_TWO, 1, 0, false);
     dispatcher.publishDomainEvents(List.of(finished, forfeited));
 
     assertThat(received).containsExactly(finished, forfeited);

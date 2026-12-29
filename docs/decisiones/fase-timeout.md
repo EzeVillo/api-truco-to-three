@@ -20,3 +20,16 @@ resultados distintos.
 `phaseOf(event.getMatchStatus())`. NO agregar un `phaseOf(event-type)`. Si agregás un nuevo evento
 de
 match, no necesitás tocar el mapeo de timeout.
+
+## En una liga, el castigo depende de si la partida había empezado
+
+- **No confirmar** (vence en `READY`): el jugador pierde esa partida y todas las que le quedan
+  (`League.forfeitPlayer`). No está, y esperar 5 minutos por cada fecha trabaría a los demás.
+- **Vencer un turno** (vence en `IN_PROGRESS`): pierde sólo esa partida, igual que si la abandonara.
+
+**Por qué:** hasta el 2026-12-29 las dos cosas hacían perder toda la liga, así que un corte de internet
+de 30 segundos castigaba más que irse a propósito. Quien de verdad se fue no confirma la siguiente y
+ahí pierde el resto.
+
+**Cómo aplicar:** `MatchForfeitedEvent.isBeforeStart()` lo distingue y `LeagueMatchForfeitedEventHandler`
+decide. En copas no hay diferencia: perder el cruce ya deja afuera.

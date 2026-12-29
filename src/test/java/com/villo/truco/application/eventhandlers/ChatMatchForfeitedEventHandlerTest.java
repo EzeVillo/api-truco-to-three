@@ -57,7 +57,7 @@ class ChatMatchForfeitedEventHandlerTest {
         eq(matchId.value().toString()))).thenReturn(Optional.of(existingChat));
 
     this.handler.handle(new MatchForfeitedEvent(matchId, PlayerId.generate(), PlayerId.generate(),
-        PlayerSeat.PLAYER_TWO, 0, 2));
+        PlayerSeat.PLAYER_TWO, 0, 2, false));
 
     verify(this.chatRepository).delete(chatId);
   }
@@ -71,7 +71,7 @@ class ChatMatchForfeitedEventHandlerTest {
         Optional.empty());
 
     this.handler.handle(new MatchForfeitedEvent(matchId, PlayerId.generate(), PlayerId.generate(),
-        PlayerSeat.PLAYER_ONE, 1, 0));
+        PlayerSeat.PLAYER_ONE, 1, 0, false));
 
     verify(this.chatRepository, never()).delete(any());
   }

@@ -37,7 +37,7 @@ class CupMatchForfeitedEventHandlerTest {
     when(cup.getId()).thenReturn(cupId);
     when(cupQueryRepository.findByMatchId(matchId)).thenReturn(Optional.of(cup));
 
-    handler.handle(new MatchForfeited(matchId, winnerId, loserId));
+    handler.handle(new MatchForfeited(matchId, winnerId, loserId, false));
 
     verify(forfeitCupUseCase).handle(
         argThat(cmd -> cmd.cupId().equals(cupId) && cmd.forfeiter().equals(loserId)));
@@ -50,7 +50,7 @@ class CupMatchForfeitedEventHandlerTest {
     final var matchId = MatchId.generate();
     when(cupQueryRepository.findByMatchId(matchId)).thenReturn(Optional.empty());
 
-    handler.handle(new MatchForfeited(matchId, PlayerId.generate(), PlayerId.generate()));
+    handler.handle(new MatchForfeited(matchId, PlayerId.generate(), PlayerId.generate(), true));
 
     verifyNoInteractions(forfeitCupUseCase);
   }

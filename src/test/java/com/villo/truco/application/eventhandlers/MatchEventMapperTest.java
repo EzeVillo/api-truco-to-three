@@ -100,7 +100,7 @@ class MatchEventMapperTest {
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
     final var payload = mapper.map(
-        new MatchForfeitedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 3, 1));
+        new MatchForfeitedEvent(matchId, p1, p2, PlayerSeat.PLAYER_ONE, 3, 1, false));
 
     assertThat(payload).containsEntry("winnerSeat", "PLAYER_ONE")
         .containsEntry("loserSeat", "PLAYER_TWO").containsEntry("setsWonPlayerOne", 3)

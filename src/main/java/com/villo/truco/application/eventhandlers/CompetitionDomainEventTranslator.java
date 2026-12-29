@@ -47,7 +47,7 @@ public final class CompetitionDomainEventTranslator implements
               : PlayerSeat.PLAYER_ONE;
       final var loser = forfeited.resolvePlayer(loserSeat);
       this.applicationEventPublisher.publish(
-          new MatchForfeited(forfeited.getMatchId(), winner, loser));
+          new MatchForfeited(forfeited.getMatchId(), winner, loser, forfeited.isBeforeStart()));
     }
   }
 

@@ -1138,7 +1138,8 @@ class MatchTest {
       assertThat(result).isTrue();
       assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
       assertThat(match.getMatchWinner()).isEqualTo(expectedWinner);
-      assertThat(match.getDomainEvents()).anyMatch(e -> e instanceof MatchForfeitedEvent);
+      assertThat(match.getDomainEvents()).anyMatch(
+          e -> e instanceof MatchForfeitedEvent forfeited && !forfeited.isBeforeStart());
     }
 
     @Test
@@ -1153,7 +1154,8 @@ class MatchTest {
       assertThat(result).isTrue();
       assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
       assertThat(match.getMatchWinner()).isEqualTo(playerTwo);
-      assertThat(match.getDomainEvents()).anyMatch(e -> e instanceof MatchForfeitedEvent);
+      assertThat(match.getDomainEvents()).anyMatch(
+          e -> e instanceof MatchForfeitedEvent forfeited && forfeited.isBeforeStart());
     }
 
     @Test

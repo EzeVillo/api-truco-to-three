@@ -199,7 +199,7 @@ hay que verificar contra el estado actual del código antes de asumir que sigue 
 | Si tocás…                                                                  | Leé primero                                 |
 |----------------------------------------------------------------------------|---------------------------------------------|
 | Notificaciones / pushes WebSocket, timing de eventos, recording de jugadas | `docs/decisiones/notificaciones-eventos.md` |
-| Timeouts de match (lobby / play)                                           | `docs/decisiones/fase-timeout.md`           |
+| Timeouts de match (lobby / play) y qué se pierde en una liga               | `docs/decisiones/fase-timeout.md`           |
 | Rematch o detección de "jugador ocupado en partida"                        | `docs/decisiones/rematch-ocupacion.md`      |
 | Logros / achievements ligados a envido                                     | `docs/decisiones/logros-envido.md`          |
 | Bot decision engine / envido del bot                                       | `docs/decisiones/bot-envido.md`             |

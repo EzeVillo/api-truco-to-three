@@ -69,7 +69,7 @@ class ProfilePlayerStatsTrackingServiceTest {
     seedStats(playerOne, playerTwo);
 
     service.handle(
-        new MatchForfeitedEvent(matchId, playerOne, playerTwo, PlayerSeat.PLAYER_TWO, 1, 3));
+        new MatchForfeitedEvent(matchId, playerOne, playerTwo, PlayerSeat.PLAYER_TWO, 1, 3, false));
 
     assertThat(statsRepository.findByPlayerId(playerTwo).orElseThrow().matchesWon()).isEqualTo(1);
     assertThat(statsRepository.findByPlayerId(playerOne).orElseThrow().matchesLost()).isEqualTo(1);
