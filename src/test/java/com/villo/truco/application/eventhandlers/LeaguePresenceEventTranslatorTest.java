@@ -49,13 +49,15 @@ class LeaguePresenceEventTranslatorTest {
         mock(FriendAvailabilityChangeNotifier.class));
     final var p1 = PlayerId.generate();
     final var p2 = PlayerId.generate();
+    final var p3 = PlayerId.generate();
 
     translator.handle(
-        new LeagueMatchActivatedEvent(LeagueId.generate(), List.of(p1, p2), MatchId.generate()));
+        new LeagueMatchActivatedEvent(LeagueId.generate(), List.of(p1, p2, p3), MatchId.generate(), p1,
+            p2));
 
     final ArgumentCaptor<Collection<PlayerId>> captor = ArgumentCaptor.forClass(Collection.class);
     verify(notifier).notifyPlayers(captor.capture());
-    assertThat(captor.getValue()).containsExactlyInAnyOrder(p1, p2);
+    assertThat(captor.getValue()).containsExactlyInAnyOrder(p1, p2, p3);
   }
 
   @Test

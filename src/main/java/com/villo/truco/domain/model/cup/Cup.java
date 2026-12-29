@@ -338,7 +338,8 @@ public final class Cup extends AggregateBase<CupId> {
 
     bout.linkMatch(matchId);
     this.addDomainEvent(
-        new CupMatchActivatedEvent(this.id, List.copyOf(this.participants), matchId));
+        new CupMatchActivatedEvent(this.id, List.copyOf(this.participants), matchId,
+            bout.playerOne(), bout.playerTwo()));
     LOGGER.info("Bout linked: cupId={}, boutId={}, matchId={}", this.id, boutId, matchId);
   }
 

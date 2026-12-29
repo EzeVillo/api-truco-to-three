@@ -26,8 +26,10 @@ public final class SpectatorAutoKickOnLeagueMatchActivatedEventHandler implement
   @Override
   public void handle(final LeagueMatchActivatedEvent event) {
 
-    event.getParticipants().forEach(playerId -> this.lifecycleManager.forceStop(playerId,
-        SpectatorshipStopReason.PLAYER_BECAME_ACTIVE));
+    this.lifecycleManager.forceStop(event.getPlayerOne(),
+        SpectatorshipStopReason.PLAYER_BECAME_ACTIVE);
+    this.lifecycleManager.forceStop(event.getPlayerTwo(),
+        SpectatorshipStopReason.PLAYER_BECAME_ACTIVE);
   }
 
 }

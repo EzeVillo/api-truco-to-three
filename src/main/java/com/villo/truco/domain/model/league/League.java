@@ -280,7 +280,8 @@ public final class League extends AggregateBase<LeagueId> {
 
     fixture.linkMatch(matchId);
     this.addDomainEvent(
-        new LeagueMatchActivatedEvent(this.id, List.copyOf(this.participants), matchId));
+        new LeagueMatchActivatedEvent(this.id, List.copyOf(this.participants), matchId,
+            fixture.playerOne(), fixture.playerTwo()));
     LOGGER.info("Fixture linked: leagueId={}, fixtureId={}, matchId={}", this.id, fixtureId,
         matchId);
   }

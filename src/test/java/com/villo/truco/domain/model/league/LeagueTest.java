@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.villo.truco.domain.model.league.events.LeagueAdvancedEvent;
 import com.villo.truco.domain.model.league.events.LeagueFinishedEvent;
+import com.villo.truco.domain.model.league.events.LeagueMatchActivatedEvent;
 import com.villo.truco.domain.model.league.events.LeaguePlayerForfeitedEvent;
 import com.villo.truco.domain.model.league.exceptions.PlayerNotInLeagueException;
 import com.villo.truco.domain.model.league.valueobjects.FixtureStatus;
@@ -70,6 +71,30 @@ class LeagueTest {
     }
 
     assertThat(league.getStatus()).isEqualTo(LeagueStatus.IN_PROGRESS);
+  }
+
+  @Test
+  @DisplayName("linkFixtureMatch: el evento avisa a toda la liga e identifica a los dos que juegan")
+  void linkFixtureMatchIdentifiesTheTwoPlayers() {
+
+    final var p1 = PlayerId.generate();
+    final var p2 = PlayerId.generate();
+    final var p3 = PlayerId.generate();
+    final var p4 = PlayerId.generate();
+    final var league = createStartedLeague(p1, p2, p3, p4);
+    final var fixture = findFixture(league.getFixtures(), p1, p2);
+    final var matchId = MatchId.generate();
+    league.clearDomainEvents();
+
+    league.linkFixtureMatch(fixture.fixtureId(), matchId);
+
+    assertThat(league.getDomainEvents()).singleElement()
+        .isInstanceOfSatisfying(LeagueMatchActivatedEvent.class, event -> {
+          assertThat(event.getMatchId()).isEqualTo(matchId);
+          assertThat(event.getParticipants()).containsExactly(p1, p2, p3, p4);
+          assertThat(List.of(event.getPlayerOne(), event.getPlayerTwo())).containsExactly(
+              fixture.playerOne(), fixture.playerTwo());
+        });
   }
 
   @Test

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.villo.truco.domain.model.cup.events.CupAdvancedEvent;
 import com.villo.truco.domain.model.cup.events.CupFinishedEvent;
+import com.villo.truco.domain.model.cup.events.CupMatchActivatedEvent;
 import com.villo.truco.domain.model.cup.events.CupPlayerForfeitedEvent;
 import com.villo.truco.domain.model.cup.exceptions.BoutAlreadyResolvedException;
 import com.villo.truco.domain.model.cup.exceptions.CupNotReadyException;
@@ -613,6 +614,27 @@ class CupTest {
         .filter(e -> e instanceof CupFinishedEvent).findFirst().orElseThrow();
     assertThat(finished.getChampion()).isEqualTo(expectedChampion);
     assertThat(cup.getStatus()).isEqualTo(CupStatus.FINISHED);
+  }
+
+  @Test
+  @DisplayName("linkBoutMatch: el evento avisa a toda la copa e identifica a los dos que juegan")
+  void linkBoutMatchIdentifiesTheTwoPlayers() {
+
+    final var players = generatePlayers(4);
+    final var cup = createStartedCup(players);
+    final var bout = boutsInRound(cup, 1).getFirst();
+    final var matchId = MatchId.generate();
+    cup.clearDomainEvents();
+
+    cup.linkBoutMatch(bout.boutId(), matchId);
+
+    assertThat(cup.getDomainEvents()).singleElement()
+        .isInstanceOfSatisfying(CupMatchActivatedEvent.class, event -> {
+          assertThat(event.getMatchId()).isEqualTo(matchId);
+          assertThat(event.getParticipants()).containsExactlyInAnyOrder(players);
+          assertThat(List.of(event.getPlayerOne(), event.getPlayerTwo())).containsExactly(
+              bout.playerOne(), bout.playerTwo());
+        });
   }
 
   @Test
