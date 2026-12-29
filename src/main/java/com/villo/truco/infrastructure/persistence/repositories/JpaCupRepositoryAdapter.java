@@ -87,7 +87,8 @@ public class JpaCupRepositoryAdapter implements CupRepository, CupQueryRepositor
   @Override
   public Optional<Cup> findInProgressByPlayer(final PlayerId playerId) {
 
-    return this.springDataRepo.findInProgressByPlayer(playerId.value()).map(this.mapper::toDomain);
+    return Optional.ofNullable(
+        this.findInProgressByPlayers(Set.of(playerId)).get(playerId));
   }
 
   @Override
@@ -109,7 +110,9 @@ public class JpaCupRepositoryAdapter implements CupRepository, CupQueryRepositor
       final var cup = this.mapper.toDomain(entity);
       for (final var participant : cup.getParticipants()) {
         if (playerIds.contains(participant)) {
-          byPlayer.putIfAbsent(participant, cup);
+          byPlayer.merge(participant, cup, (current, other) ->
+              !current.isPlayerStillCompeting(participant) && other.isPlayerStillCompeting(participant)
+                  ? other : current);
         }
       }
     }

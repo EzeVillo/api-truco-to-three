@@ -65,6 +65,17 @@ class UserPresenceResolverTest {
     return Cup.create(player, 4, SetsToPlay.of(3), Visibility.PRIVATE);
   }
 
+  private static Cup lostCup(final PlayerId player) {
+
+    final var cup = waitingCup(player);
+    for (int i = 0; i < 3; i++) {
+      cup.join(PlayerId.generate());
+    }
+    cup.start(player);
+    cup.forfeitPlayer(player);
+    return cup;
+  }
+
   @BeforeEach
   void setUp() {
 
@@ -227,6 +238,37 @@ class UserPresenceResolverTest {
     final var presence = resolver.resolve(PlayerId.generate());
 
     assertThat(presence.ownedBotMatch()).isNull();
+  }
+
+  @Test
+  @DisplayName("afuera de una copa en progreso y anotado en otra, expone la que está esperando")
+  void waitingCupWinsOverTheOneAlreadyLost() {
+
+    final var player = PlayerId.generate();
+    final var lost = lostCup(player);
+    final var waiting = waitingCup(player);
+    when(cupQueryRepository.findInProgressByPlayer(player)).thenReturn(Optional.of(lost));
+
+    assertThat(resolver.resolve(player).cup().id()).isEqualTo(lost.getId().value().toString());
+
+    when(cupQueryRepository.findWaitingByPlayer(player)).thenReturn(Optional.of(waiting));
+
+    assertThat(resolver.resolve(player).cup().id()).isEqualTo(waiting.getId().value().toString());
+  }
+
+  @Test
+  @DisplayName("sin fechas pendientes en una liga y anotado en otra, expone la que está esperando")
+  void waitingLeagueWinsOverTheOneAlreadyPlayed() {
+
+    final var player = PlayerId.generate();
+    final var played = inProgressLeague(player);
+    played.forfeitPlayer(player);
+    final var waiting = waitingLeague(player);
+    when(leagueQueryRepository.findInProgressByPlayer(player)).thenReturn(Optional.of(played));
+    when(leagueQueryRepository.findWaitingByPlayer(player)).thenReturn(Optional.of(waiting));
+
+    assertThat(resolver.resolve(player).league().id()).isEqualTo(
+        waiting.getId().value().toString());
   }
 
 }

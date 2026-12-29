@@ -23,6 +23,7 @@ public class LeagueJpaEntity {
   @OrderBy("ordinal ASC")
   private final List<LeagueParticipantJpaEntity> participants = new ArrayList<>();
   @OneToMany(mappedBy = "league", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("matchdayNumber ASC, id ASC")
   private final List<LeagueFixtureJpaEntity> fixtures = new ArrayList<>();
   @OneToMany(mappedBy = "league", cascade = CascadeType.ALL, orphanRemoval = true)
   private final List<LeagueWinJpaEntity> wins = new ArrayList<>();

@@ -17,15 +17,12 @@ public interface SpringDataCupRepository extends JpaRepository<CupJpaEntity, UUI
   Optional<CupJpaEntity> findByMatchId(@Param("matchId") UUID matchId);
 
   @Query("SELECT c FROM CupJpaEntity c JOIN c.participants p "
-      + "WHERE c.status = 'IN_PROGRESS' AND p.playerId = :playerId")
-  Optional<CupJpaEntity> findInProgressByPlayer(@Param("playerId") UUID playerId);
-
-  @Query("SELECT c FROM CupJpaEntity c JOIN c.participants p "
       + "WHERE c.status IN ('WAITING_FOR_PLAYERS', 'WAITING_FOR_START') AND p.playerId = :playerId")
   Optional<CupJpaEntity> findWaitingByPlayer(@Param("playerId") UUID playerId);
 
   @Query("SELECT DISTINCT c FROM CupJpaEntity c JOIN c.participants p "
-      + "WHERE c.status = 'IN_PROGRESS' AND p.playerId IN :playerIds")
+      + "WHERE c.status = 'IN_PROGRESS' AND p.playerId IN :playerIds "
+      + "ORDER BY c.lastActivityAt DESC")
   List<CupJpaEntity> findInProgressByPlayers(@Param("playerIds") Collection<UUID> playerIds);
 
   @Query("SELECT DISTINCT p.playerId FROM CupJpaEntity c JOIN c.participants p "

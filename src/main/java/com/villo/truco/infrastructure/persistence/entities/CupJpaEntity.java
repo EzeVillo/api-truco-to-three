@@ -23,6 +23,7 @@ public class CupJpaEntity {
   @OrderBy("ordinal ASC")
   private final List<CupParticipantJpaEntity> participants = new ArrayList<>();
   @OneToMany(mappedBy = "cup", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("roundNumber ASC, bracketPosition ASC")
   private final List<CupBoutJpaEntity> bouts = new ArrayList<>();
   @OneToMany(mappedBy = "cup", cascade = CascadeType.ALL, orphanRemoval = true)
   private final List<CupForfeitedPlayerJpaEntity> forfeitedPlayers = new ArrayList<>();

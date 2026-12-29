@@ -88,8 +88,11 @@ public final class UserPresenceResolver {
 
   private ActiveLeagueRefDTO resolveLeague(final PlayerId player, final String currentMatchId) {
 
-    final var league = this.leagueQueryRepository.findInProgressByPlayer(player)
-        .or(() -> this.leagueQueryRepository.findWaitingByPlayer(player)).orElse(null);
+    // Una liga en la que ya no le queda nada por jugar no puede tapar a la que está esperando.
+    final var inProgress = this.leagueQueryRepository.findInProgressByPlayer(player);
+    final var league = inProgress.filter(candidate -> candidate.hasPlayerPendingFixtures(player))
+        .or(() -> this.leagueQueryRepository.findWaitingByPlayer(player)).or(() -> inProgress)
+        .orElse(null);
 
     if (league == null) {
       return null;
@@ -103,8 +106,11 @@ public final class UserPresenceResolver {
 
   private ActiveCupRefDTO resolveCup(final PlayerId player, final String currentMatchId) {
 
-    final var cup = this.cupQueryRepository.findInProgressByPlayer(player)
-        .or(() -> this.cupQueryRepository.findWaitingByPlayer(player)).orElse(null);
+    // Una copa en la que ya no le queda nada por jugar no puede tapar a la que está esperando.
+    final var inProgress = this.cupQueryRepository.findInProgressByPlayer(player);
+    final var cup = inProgress.filter(candidate -> candidate.isPlayerStillCompeting(player))
+        .or(() -> this.cupQueryRepository.findWaitingByPlayer(player)).or(() -> inProgress)
+        .orElse(null);
 
     if (cup == null) {
       return null;

@@ -89,7 +89,8 @@ public class JpaLeagueRepositoryAdapter implements LeagueRepository, LeagueQuery
   @Override
   public Optional<League> findInProgressByPlayer(final PlayerId playerId) {
 
-    return this.springDataRepo.findInProgressByPlayer(playerId.value()).map(this.mapper::toDomain);
+    return Optional.ofNullable(
+        this.findInProgressByPlayers(Set.of(playerId)).get(playerId));
   }
 
   @Override
@@ -111,7 +112,9 @@ public class JpaLeagueRepositoryAdapter implements LeagueRepository, LeagueQuery
       final var league = this.mapper.toDomain(entity);
       for (final var participant : league.getParticipants()) {
         if (playerIds.contains(participant)) {
-          byPlayer.putIfAbsent(participant, league);
+          byPlayer.merge(participant, league, (current, other) ->
+              !current.hasPlayerPendingFixtures(participant) && other.hasPlayerPendingFixtures(participant)
+                  ? other : current);
         }
       }
     }
