@@ -1,7 +1,7 @@
 package com.villo.truco.social.application.services;
 
-import static com.villo.truco.social.application.services.FriendActivityTestFixtures.acceptedFriendship;
-import static com.villo.truco.social.application.services.FriendActivityTestFixtures.startedMatch;
+import static com.villo.truco.social.application.services.FriendshipTestFixtures.acceptedFriendship;
+import static com.villo.truco.social.application.services.FriendshipTestFixtures.startedMatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;

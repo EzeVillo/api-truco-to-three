@@ -16,7 +16,6 @@ import com.villo.truco.social.application.ports.in.CreateResourceInvitationUseCa
 import com.villo.truco.social.application.ports.in.DeclineFriendshipUseCase;
 import com.villo.truco.social.application.ports.in.DeclineResourceInvitationUseCase;
 import com.villo.truco.social.application.ports.in.ExpireResourceInvitationUseCase;
-import com.villo.truco.social.application.ports.in.GetFriendActivityUseCase;
 import com.villo.truco.social.application.ports.in.GetFriendAvailabilityUseCase;
 import com.villo.truco.social.application.ports.in.GetFriendsUseCase;
 import com.villo.truco.social.application.ports.in.GetFriendshipRequestsUseCase;
@@ -28,7 +27,6 @@ import com.villo.truco.social.application.ports.in.RemoveFriendshipUseCase;
 import com.villo.truco.social.application.ports.in.RequestFriendshipUseCase;
 import com.villo.truco.social.application.ports.in.UpdateSocialPreferencesUseCase;
 import com.villo.truco.social.application.ports.out.FriendOnlinePresencePort;
-import com.villo.truco.social.application.services.FriendActivityResolver;
 import com.villo.truco.social.application.services.FriendAvailabilityResolver;
 import com.villo.truco.social.application.services.FriendshipResolver;
 import com.villo.truco.social.application.services.InvitationTargetService;
@@ -50,7 +48,6 @@ import com.villo.truco.social.application.usecases.commands.ExpireResourceInvita
 import com.villo.truco.social.application.usecases.commands.RemoveFriendshipCommandHandler;
 import com.villo.truco.social.application.usecases.commands.RequestFriendshipCommandHandler;
 import com.villo.truco.social.application.usecases.commands.UpdateSocialPreferencesCommandHandler;
-import com.villo.truco.social.application.usecases.queries.GetFriendActivityQueryHandler;
 import com.villo.truco.social.application.usecases.queries.GetFriendAvailabilityQueryHandler;
 import com.villo.truco.social.application.usecases.queries.GetFriendsQueryHandler;
 import com.villo.truco.social.application.usecases.queries.GetFriendshipRequestsQueryHandler;
@@ -186,13 +183,6 @@ public class SocialUseCaseConfiguration {
   }
 
   @Bean
-  FriendActivityResolver friendActivityResolver() {
-
-    return new FriendActivityResolver(this.friendshipQueryRepository, this.matchQueryRepository,
-        this.userQueryRepository);
-  }
-
-  @Bean
   FriendAvailabilityResolver friendAvailabilityResolver(
       final PlayerAvailabilityChecker playerAvailabilityChecker,
       @Lazy final FriendOnlinePresencePort friendOnlinePresencePort) {
@@ -270,12 +260,6 @@ public class SocialUseCaseConfiguration {
   GetFriendsUseCase getFriendsUseCase(final FriendAvailabilityResolver friendAvailabilityResolver) {
 
     return new GetFriendsQueryHandler(this.socialUserGuard(), friendAvailabilityResolver);
-  }
-
-  @Bean
-  GetFriendActivityUseCase getFriendActivityUseCase() {
-
-    return new GetFriendActivityQueryHandler(this.socialUserGuard(), this.friendActivityResolver());
   }
 
   @Bean

@@ -16,7 +16,6 @@ import com.villo.truco.application.eventhandlers.CompetitionDomainEventTranslato
 import com.villo.truco.application.eventhandlers.CupInvitationExpirationEventTranslator;
 import com.villo.truco.application.eventhandlers.CupNotificationEventTranslator;
 import com.villo.truco.application.eventhandlers.CupPresenceEventTranslator;
-import com.villo.truco.application.eventhandlers.FriendActivityMatchEventTranslator;
 import com.villo.truco.application.eventhandlers.LeagueInvitationExpirationEventTranslator;
 import com.villo.truco.application.eventhandlers.LeagueNotificationEventTranslator;
 import com.villo.truco.application.eventhandlers.LeaguePresenceEventTranslator;
@@ -209,7 +208,6 @@ public class EventNotifierConfiguration {
   @Bean
   MatchEventNotifier matchEventNotifier(
       final MatchPresenceEventTranslator matchPresenceEventTranslator,
-      final FriendActivityMatchEventTranslator friendActivityMatchEventTranslator,
       final ChatMatchSetStartedEventHandler chatMatchSetStartedHandler,
       final CampaignMatchDomainEventHandler campaignMatchDomainEventHandler,
       final HistoryMatchDomainEventHandler historyMatchDomainEventHandler) {
@@ -222,8 +220,7 @@ public class EventNotifierConfiguration {
         this.spectatorCleanupOnMatchEndEventHandler, this.matchInvitationExpirationEventTranslator,
         this.profileMatchDomainEventHandler, campaignMatchDomainEventHandler,
         historyMatchDomainEventHandler, this.matchFinishedRematchSessionCreator,
-        this.matchTimeoutEventHandler, matchPresenceEventTranslator,
-        friendActivityMatchEventTranslator);
+        this.matchTimeoutEventHandler, matchPresenceEventTranslator);
     return new MatchDomainEventDispatcher(handlers);
   }
 

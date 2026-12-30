@@ -9,7 +9,6 @@ import com.villo.truco.application.eventhandlers.CompetitionDomainEventTranslato
 import com.villo.truco.application.eventhandlers.CupInvitationExpirationEventTranslator;
 import com.villo.truco.application.eventhandlers.CupNotificationEventTranslator;
 import com.villo.truco.application.eventhandlers.CupPresenceEventTranslator;
-import com.villo.truco.application.eventhandlers.FriendActivityMatchEventTranslator;
 import com.villo.truco.application.eventhandlers.LeagueInvitationExpirationEventTranslator;
 import com.villo.truco.application.eventhandlers.LeagueNotificationEventTranslator;
 import com.villo.truco.application.eventhandlers.LeaguePresenceEventTranslator;
@@ -65,7 +64,6 @@ class EventNotifierConfigurationTest {
     assertThat(configuration.chatLeagueStartedHandler(chatEventNotifier)).isNotNull();
     assertThat(configuration.chatMatchSetStartedHandler(chatEventNotifier)).isNotNull();
     assertThat(configuration.matchEventNotifier(mock(MatchPresenceEventTranslator.class),
-        mock(FriendActivityMatchEventTranslator.class),
         configuration.chatMatchSetStartedHandler(chatEventNotifier),
         mock(CampaignMatchDomainEventHandler.class),
         mock(HistoryMatchDomainEventHandler.class))).isNotNull();

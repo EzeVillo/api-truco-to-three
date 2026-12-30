@@ -6,9 +6,9 @@ import com.villo.truco.domain.shared.valueobjects.SetsToPlay;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.social.domain.model.friendship.Friendship;
 
-public final class FriendActivityTestFixtures {
+public final class FriendshipTestFixtures {
 
-  private FriendActivityTestFixtures() {
+  private FriendshipTestFixtures() {
 
   }
 
