@@ -28,7 +28,7 @@ public final class GetChatMessagesQueryHandler implements GetChatMessagesUseCase
 
     chat.validateParticipant(query.requestingPlayer());
 
-    return this.dtoAssembler.toDto(chat.toReadView(),
+    return this.dtoAssembler.toDto(chat.toReadView(), query.requestingPlayer(),
         chat.sendStateFor(query.requestingPlayer(), Instant.now()));
   }
 

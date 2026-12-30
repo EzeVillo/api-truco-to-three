@@ -7,6 +7,7 @@ import com.villo.truco.application.ports.in.GetChatMessagesUseCase;
 import com.villo.truco.application.ports.in.SendMessageToParentUseCase;
 import com.villo.truco.application.ports.in.SendMessageUseCase;
 import com.villo.truco.application.usecases.commands.ChatResolver;
+import com.villo.truco.application.usecases.commands.FriendshipChatOpener;
 import com.villo.truco.application.usecases.commands.SendMessageCommandHandler;
 import com.villo.truco.application.usecases.commands.SendMessageToParentCommandHandler;
 import com.villo.truco.application.usecases.queries.GetChatByParentQueryHandler;
@@ -50,6 +51,13 @@ public class ChatUseCaseConfiguration {
   }
 
   @Bean
+  FriendshipChatOpener friendshipChatOpener() {
+
+    return new FriendshipChatOpener(this.chatQueryRepository, this.chatRepository,
+        this.friendshipParticipantsPort);
+  }
+
+  @Bean
   SendMessageUseCase sendMessageCommandHandler() {
 
     final var handler = new SendMessageCommandHandler(this.chatResolver(), this.chatRepository,
@@ -67,14 +75,17 @@ public class ChatUseCaseConfiguration {
   SendMessageToParentUseCase sendMessageToParentCommandHandler() {
 
     final var handler = new SendMessageToParentCommandHandler(this.chatQueryRepository,
-        this.chatRepository, this.chatEventNotifier, this.friendshipParticipantsPort);
+        this.chatRepository, this.chatEventNotifier, this.friendshipChatOpener());
     return this.retryTransactionalPipeline.wrap(handler)::handle;
   }
 
   @Bean
   GetChatByParentUseCase getChatByParentQueryHandler() {
 
-    return new GetChatByParentQueryHandler(this.chatQueryRepository, this.publicActorResolver);
+    // Abrir por primera vez el chat de una amistad lo crea, así que también reintenta y es atómico.
+    final var handler = new GetChatByParentQueryHandler(this.chatQueryRepository,
+        this.friendshipChatOpener(), this.publicActorResolver);
+    return this.retryTransactionalPipeline.wrap(handler)::handle;
   }
 
 }

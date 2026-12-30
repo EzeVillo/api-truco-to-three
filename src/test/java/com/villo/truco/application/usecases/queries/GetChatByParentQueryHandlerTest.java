@@ -2,13 +2,16 @@ package com.villo.truco.application.usecases.queries;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import com.villo.truco.application.queries.GetChatByParentQuery;
+import com.villo.truco.application.usecases.commands.FriendshipChatOpener;
 import com.villo.truco.domain.model.chat.Chat;
 import com.villo.truco.domain.model.chat.exceptions.PlayerNotInChatException;
 import com.villo.truco.domain.model.chat.valueobjects.ChatId;
 import com.villo.truco.domain.model.chat.valueobjects.ChatParentType;
 import com.villo.truco.domain.ports.ChatQueryRepository;
+import com.villo.truco.domain.ports.ChatRepository;
 import com.villo.truco.domain.shared.valueobjects.PlayerId;
 import com.villo.truco.support.TestPublicActorResolver;
 import java.util.Optional;
@@ -53,6 +56,8 @@ class GetChatByParentQueryHandlerTest {
     };
 
     this.handler = new GetChatByParentQueryHandler(queryRepository,
+        new FriendshipChatOpener(queryRepository, mock(ChatRepository.class),
+            (friend, requester) -> Optional.empty()),
         TestPublicActorResolver.guestStyle());
   }
 

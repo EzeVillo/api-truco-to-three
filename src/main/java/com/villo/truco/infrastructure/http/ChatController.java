@@ -91,7 +91,7 @@ public class ChatController {
   }
 
   @PostMapping("/by-parent/{parentType}/{parentId}/messages")
-  @Operation(summary = "Enviar mensaje por recurso padre", description = "Envia un mensaje al chat de un recurso. Para FRIENDSHIP, crea el chat si es el primer mensaje.", security = @SecurityRequirement(name = "bearerAuth"))
+  @Operation(summary = "Enviar mensaje por recurso padre", description = "Envia un mensaje al chat de un recurso. Para FRIENDSHIP, crea el chat si todavia no existe.", security = @SecurityRequirement(name = "bearerAuth"))
   @ApiResponses(value = {
       @ApiResponse(responseCode = "201", description = "Mensaje enviado", content = @Content(schema = @Schema(implementation = SendMessageToParentResponse.class))),
       @ApiResponse(responseCode = "401", description = "Token ausente o invalido", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
@@ -99,7 +99,7 @@ public class ChatController {
       @ApiResponse(responseCode = "422", description = "No se pudo enviar el mensaje", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))})
   public ResponseEntity<SendMessageToParentResponse> sendMessageToParent(
       @Parameter(description = "Tipo: MATCH, LEAGUE, CUP o FRIENDSHIP") @PathVariable final String parentType,
-      @Parameter(description = "ID del recurso padre") @PathVariable final String parentId,
+      @Parameter(description = "ID del recurso padre; para FRIENDSHIP, el username del amigo") @PathVariable final String parentId,
       @Valid @RequestBody final SendMessageRequest request,
       @AuthenticationPrincipal final Jwt jwt) {
 
@@ -112,14 +112,14 @@ public class ChatController {
   }
 
   @GetMapping("/by-parent/{parentType}/{parentId}")
-  @Operation(summary = "Buscar chat por recurso padre", description = "Busca el chat asociado a un match, league, cup o friendship con estado de envio del jugador autenticado.", security = @SecurityRequirement(name = "bearerAuth"))
+  @Operation(summary = "Buscar chat por recurso padre", description = "Busca el chat asociado a un match, league, cup o friendship con estado de envio del jugador autenticado. El de una friendship se crea al consultarlo.", security = @SecurityRequirement(name = "bearerAuth"))
   @ApiResponses(value = {
       @ApiResponse(responseCode = "200", description = "Chat encontrado", content = @Content(schema = @Schema(implementation = ChatMessagesResponse.class))),
       @ApiResponse(responseCode = "401", description = "Token ausente o invalido", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
       @ApiResponse(responseCode = "404", description = "Chat no encontrado", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))})
   public ResponseEntity<ChatMessagesResponse> getChatByParent(
       @Parameter(description = "Tipo: MATCH, LEAGUE, CUP o FRIENDSHIP") @PathVariable final String parentType,
-      @Parameter(description = "ID del recurso padre") @PathVariable final String parentId,
+      @Parameter(description = "ID del recurso padre; para FRIENDSHIP, el username del amigo") @PathVariable final String parentId,
       @AuthenticationPrincipal final Jwt jwt) {
 
     final var dto = this.getChatByParent.handle(

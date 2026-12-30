@@ -117,9 +117,10 @@ class SendMessageCommandHandlerTest {
     };
     final var chatRepository = mock(ChatRepository.class);
     final var chatEventNotifier = mock(ChatEventNotifier.class);
-    final FriendshipParticipantsPort friendshipParticipantsPort = (parentId, requestingPlayer) -> Optional.empty();
+    final FriendshipParticipantsPort friendshipParticipantsPort = (friend, requestingPlayer) -> Optional.empty();
     final var handler = new SendMessageToParentCommandHandler(queryRepository, chatRepository,
-        chatEventNotifier, friendshipParticipantsPort);
+        chatEventNotifier,
+        new FriendshipChatOpener(queryRepository, chatRepository, friendshipParticipantsPort));
 
     final var result = handler.handle(
         new SendMessageToParentCommand(ChatParentType.MATCH, "parent-123", sender, "hola"));

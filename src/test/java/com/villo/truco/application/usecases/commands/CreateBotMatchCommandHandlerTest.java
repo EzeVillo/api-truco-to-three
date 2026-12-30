@@ -114,6 +114,7 @@ class CreateBotMatchCommandHandlerTest {
         result.matchId())).isEmpty();
 
     final var queryHandler = new GetChatByParentQueryHandler(chatQueryRepo,
+        new FriendshipChatOpener(chatQueryRepo, chatRepo, (friend, requester) -> Optional.empty()),
         TestPublicActorResolver.guestStyle());
     assertThatThrownBy(() -> queryHandler.handle(
         new GetChatByParentQuery(ChatParentType.MATCH, result.matchId(),
@@ -201,6 +202,7 @@ class CreateBotMatchCommandHandlerTest {
     handler.handle(new SetStartedEvent(matchId, humanPlayerOne, humanPlayerTwo, 1));
 
     final ChatMessagesDTO dto = new GetChatByParentQueryHandler(chatQueryRepo,
+        new FriendshipChatOpener(chatQueryRepo, chatRepo, (friend, requester) -> Optional.empty()),
         TestPublicActorResolver.guestStyle()).handle(
         new GetChatByParentQuery(ChatParentType.MATCH, matchId.value().toString(), humanPlayerOne));
 

@@ -175,7 +175,8 @@ public class SocialUseCaseConfiguration {
   @Bean
   SocialFriendshipParticipantsSupport socialFriendshipParticipantsSupport() {
 
-    return new SocialFriendshipParticipantsSupport(this.friendshipQueryRepository);
+    return new SocialFriendshipParticipantsSupport(this.friendshipQueryRepository,
+        this.userQueryRepository);
   }
 
   @Bean

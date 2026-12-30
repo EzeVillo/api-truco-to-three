@@ -6,6 +6,19 @@ import java.util.Optional;
 
 public interface FriendshipParticipantsPort {
 
-  Optional<List<PlayerId>> findParticipantsIfAccepted(String friendshipId, PlayerId requesterId);
+  /**
+   * Amistad aceptada entre {@code requesterId} y el usuario {@code friendUsername}. Vacío si el
+   * usuario no existe o no son amigos.
+   */
+  Optional<AcceptedFriendship> findAccepted(String friendUsername, PlayerId requesterId);
+
+  record AcceptedFriendship(String friendshipId, List<PlayerId> participants) {
+
+    public AcceptedFriendship {
+
+      participants = List.copyOf(participants);
+    }
+
+  }
 
 }
