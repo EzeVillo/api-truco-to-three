@@ -2,6 +2,7 @@ package com.villo.truco.application.usecases.queries;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.villo.truco.application.dto.BotPersonalityDTO;
 import com.villo.truco.application.dto.BotProfileDTO;
 import com.villo.truco.application.ports.HiddenBotIdsProvider;
 import com.villo.truco.application.ports.RevealedBotIdsProvider;
@@ -63,6 +64,22 @@ class GetBotsQueryHandlerTest {
 
     assertThat(catalog.casual()).allSatisfy(
         bot -> assertThat(bot.personality().pragmatico()).isEqualTo(70));
+  }
+
+  @Test
+  @DisplayName("si el solver decide todo, los demás rasgos van en 0")
+  void pureSolverHasNoOtherTraits() {
+
+    final var registry = new InMemoryBotRegistry();
+    registry.register(
+        new BotProfile(this.casualBot, "Solver", new BotPersonality(50, 50, 50, 50, 50),
+            new SolverShare(100)));
+
+    final var catalog = new GetBotsQueryHandler(registry, List.of(), List.of()).handle(
+        new GetBotsQuery(this.player));
+
+    assertThat(catalog.casual()).singleElement().extracting(BotProfileDTO::personality)
+        .isEqualTo(new BotPersonalityDTO(0, 0, 0, 0, 0, 100));
   }
 
   @Test

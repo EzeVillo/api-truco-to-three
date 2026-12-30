@@ -3,7 +3,7 @@ package com.villo.truco.infrastructure.http.dto.response;
 import com.villo.truco.application.dto.BotPersonalityDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Parámetros de personalidad del bot (1-100; pragmatico, 0-100)")
+@Schema(description = "Parámetros de personalidad del bot (0-100)")
 public record BotPersonalityResponse(
     @Schema(description = "Tendencia a bluffear con mano débil") int mentiroso,
     @Schema(description = "Espera que el rival cante envido para subir la apuesta") int pescador,
