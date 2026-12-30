@@ -6,6 +6,7 @@
 Los bots, casuales y de campaña, mezclan dos jugadores: el **solver** (la estrategia de equilibrio
 calculada en [`SOLVER_GTO.md`](../SOLVER_GTO.md)) y el **bot de siempre** (`BotDecisionEngine` con su
 personalidad). `BotProfile.solverShare` dice qué porcentaje de las decisiones toma el solver.
+Hacia afuera se muestra como un rasgo más de la personalidad: «pragmático».
 
 ## Cómo se decide un turno
 

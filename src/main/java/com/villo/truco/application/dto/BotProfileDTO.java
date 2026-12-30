@@ -7,7 +7,7 @@ public record BotProfileDTO(String botId, String name, BotPersonalityDTO persona
   public static BotProfileDTO of(final BotProfile profile) {
 
     return new BotProfileDTO(profile.playerId().value().toString(), profile.displayName(),
-        BotPersonalityDTO.of(profile.personality()));
+        BotPersonalityDTO.of(profile.personality(), profile.solverShare()));
   }
 
 }

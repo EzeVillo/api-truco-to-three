@@ -33,7 +33,7 @@ class GetBotsQueryHandlerTest {
   private static BotProfile botProfile(final PlayerId playerId, final String name) {
 
     return new BotProfile(playerId, name, new BotPersonality(50, 50, 50, 50, 50),
-        new SolverShare(0));
+        new SolverShare(70));
   }
 
   @Test
@@ -51,6 +51,18 @@ class GetBotsQueryHandlerTest {
         .containsExactly(this.casualBot.value().toString());
     assertThat(catalog.campaignUnlocked()).extracting(BotProfileDTO::botId)
         .containsExactly(this.campaignBot.value().toString());
+  }
+
+  @Test
+  @DisplayName("«pragmático» es el porcentaje de decisiones que toma el solver")
+  void exposesSolverShareAsPragmatico() {
+
+    final var handler = new GetBotsQueryHandler(this.botRegistry, List.of(), List.of());
+
+    final var catalog = handler.handle(new GetBotsQuery(this.player));
+
+    assertThat(catalog.casual()).allSatisfy(
+        bot -> assertThat(bot.personality().pragmatico()).isEqualTo(70));
   }
 
   @Test
